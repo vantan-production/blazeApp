@@ -44,7 +44,14 @@ export const adminRoutes = {
 	// 公開サイト「前回の試合結果」に出す試合結果（大会名・成績・スコア）
 	matchResults: "/admin/match-results",
 	matchResultsNew: "/admin/match-results/new",
+
+	// 管理画面の使い方（すぐ始められる「かんたんガイド」と、画面ごとの「くわしい説明」）
+	guide: "/admin/guide",
+	guideDetails: "/admin/guide/details",
 } as const;
+
+/** 使い方ガイド「詳しい説明」の各項目ページのパス */
+export const guideTopicPath = (id: string) => `/admin/guide/details/${id}`;
 
 /** 問い合わせ詳細のパス */
 export const adminInquiryDetailPath = (id: string) =>

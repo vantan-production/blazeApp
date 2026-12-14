@@ -14,6 +14,7 @@ import { sendFormData, toErrorMessage } from "@/lib/admin/api";
 import { type FieldErrors, validateForm } from "@/lib/admin/form";
 import { adminRoutes } from "@/lib/admin/routes";
 import { useToastStore } from "@/lib/store/useToastStore";
+import { VALIDATION_LIMITS } from "@/lib/validation/limits";
 
 // back/src/gameImg/create.ts は1回に最大10枚（back/src/utils/media.ts の validateMultipleFiles）。
 // サムネイル1枚を除いた残りが記事内の画像の上限
@@ -25,7 +26,13 @@ const gameImageSchema = z.object({
 		.array(z.instanceof(File))
 		.length(1, "サムネイル画像を選択してください。"),
 	bodyImages: z.array(z.instanceof(File)).max(BODY_IMAGES_MAX),
-	message: z.string().trim(),
+	message: z
+		.string()
+		.trim()
+		.max(
+			VALIDATION_LIMITS.body.max,
+			`メッセージは${VALIDATION_LIMITS.body.max}文字以内で入力してください。`,
+		),
 });
 
 type GameImageValues = z.input<typeof gameImageSchema>;
@@ -71,7 +78,10 @@ export function GameImageForm() {
 		for (const image of [...result.data.thumbnail, ...result.data.bodyImages]) {
 			formData.append("image", image);
 		}
-		// TODO: 一言メッセージは API（POST /api/gameImg）に項目が無いため未送信。デザイン注記でも「要検討」
+		// 一言メッセージは任意。空なら送らず、back 側で「なし」として扱わせる
+		if (result.data.message) {
+			formData.append("message", result.data.message);
+		}
 		// 投稿者が掲載OKを確認していれば、back は最初から公開（approved）で保存する。未確認なら掲載確認待ち
 		if (consentConfirmed) {
 			formData.append("consent_confirmed", "true");

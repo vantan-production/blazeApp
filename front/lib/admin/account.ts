@@ -17,16 +17,24 @@ export type NotificationSettings = {
 	notice_email: boolean;
 	/** アンケートが投稿されたらメールで受け取る */
 	survey_email: boolean;
+	/** 新しい問い合わせが届いたらメールで受け取る（admin / owner だけに届く） */
+	inquiry_email: boolean;
 };
 
 export type NotificationSettingKey = keyof NotificationSettings;
 
-/** 通知設定の各項目の見出しと説明（画面の並び順） */
+/** 通知設定の各項目の見出しと説明（画面の並び順）。この画面は admin / owner だけが開く */
 export const notificationSettingItems: {
 	key: NotificationSettingKey;
 	label: string;
 	description: string;
 }[] = [
+	{
+		key: "inquiry_email",
+		label: "問い合わせのメール通知",
+		description:
+			"ホームページから新しい問い合わせが届いたときにメールが届きます。",
+	},
 	{
 		key: "notice_email",
 		label: "お知らせのメール通知",

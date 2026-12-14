@@ -70,7 +70,7 @@ app.delete("/api/admin/account-delete", authToken, async (c) => {
   // ソフトデリート：物理削除せず deleted_at をセット（30日以内は /api/admin/account-recover で復活可能）
   await db
     .update(admin)
-    .set({ token: null, deleted_at: new Date() })
+    .set({ token: null, deleted_at: new Date(), deleted_by_owner: false })
     .where(eq(admin.id, user.id));
 
   // Cookieも削除

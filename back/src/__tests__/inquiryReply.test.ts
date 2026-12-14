@@ -4,10 +4,10 @@
 // spyOn して「誰に・何を」送ろうとしたかを検証する。
 // 送信失敗は spy が Resend のエラーを返すことで、応答なしは解決しない Promise で再現する。
 
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { app } from "../app.js";
-import { inquiry, reply } from "../db/schema.js";
+import { admin, inquiry, reply } from "../db/schema.js";
 import { type MailMessage, mailTransport } from "../utils/mail.js";
 import { resetMonitoringSink, setMonitoringSink } from "../utils/monitoring.js";
 import { cleanDb, testDb } from "./setup.js";
@@ -16,6 +16,17 @@ import { registerAndLogin } from "./testHelpers.js";
 const D = "@inquiry-reply.test";
 const ORIGIN = "http://localhost:3000";
 const REPLY_SUBJECT = "【西尾ブレイズ】Re: 入団について";
+const INQUIRY_NOTIFICATION_SUBJECT = "【西尾ブレイズ】新しい問い合わせが届きました";
+
+/** 新着問い合わせの通知先（admin / owner）が1人でもいるか */
+async function staffExists(): Promise<boolean> {
+  const rows = await testDb
+    .select({ id: admin.id })
+    .from(admin)
+    .where(inArray(admin.role, ["admin", "owner"]))
+    .limit(1);
+  return rows.length > 0;
+}
 
 // 1x1 透明PNG（実データなのでsharpでの圧縮処理を通せる）
 const PNG_1X1 = Buffer.from(
@@ -56,8 +67,20 @@ async function createInquiry(email = "guest@example.com"): Promise<string> {
   fd.append("email", email);
   fd.append("title", "入団について");
   fd.append("body", "練習日を教えてください。");
+  const callsBefore = sendSpy.mock.calls.length;
   const res = await app.request("/api/inquiry", { method: "POST", headers: { Origin: ORIGIN }, body: fd });
   const json = (await res.json()) as { data: { id: string } };
+  // 管理者への新着通知は問い合わせ処理を待たずに送られる。後の「送信していない」検証に紛れ込まないよう、
+  // 管理者がいる場合は通知を送り終えるまで待ってから返す
+  if (await staffExists()) {
+    await vi.waitFor(() =>
+      expect(
+        sendSpy.mock.calls
+          .slice(callsBefore)
+          .some(([message]) => message.subject === INQUIRY_NOTIFICATION_SUBJECT),
+      ).toBe(true),
+    );
+  }
   return json.data.id;
 }
 

@@ -104,6 +104,18 @@ app.post("/api/admin/account-recover", recoverLimiter, async (c) => {
     );
   }
 
+  // オーナーの承認（削除依頼）で削除されたアカウントは、本人の操作では戻せない
+  if (user.deleted_by_owner) {
+    return c.json(
+      {
+        success: false,
+        errors:
+          "このアカウントはオーナーによって削除されたため、ご自身では元に戻せません。オーナーにご相談ください。",
+      },
+      403,
+    );
+  }
+
   // 30日超過チェック
   const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   if (user.deleted_at < thirtyDaysAgo) {

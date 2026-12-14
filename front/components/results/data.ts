@@ -55,6 +55,8 @@ export type MatchPost = {
 	date: string;
 	/** <time dateTime> 用のISO日時 */
 	dateTime: string;
+	/** 投稿に添えた一言メッセージ（無ければ null） */
+	message: string | null;
 	photos: Photo[];
 };
 

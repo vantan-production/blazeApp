@@ -48,6 +48,8 @@ export const admin = pgTable("users", {
   token_issued_at: timestamp("token_issued_at").defaultNow().notNull(),
   // 削除日時（nullなら有効、セットされていれば削除済み・30日以内なら復活可能）
   deleted_at: timestamp("deleted_at"),
+  // オーナーの承認（削除依頼）で削除されたか。true なら本人は account-recover で元に戻せない
+  deleted_by_owner: boolean("deleted_by_owner").notNull().default(false),
   // 権限ロール: 'owner' | 'admin' | 'member'
   // 登録時のロールは invitations.role から決まる（最初の owner のみ scripts/createOwner.ts で作成）
   role: varchar("role", { length: 10 }).notNull().default("member"),
@@ -244,6 +246,8 @@ export const game = pgTable("game", {
   ...baseFields,
   // 画像のS3パス
   img: s3Path("img"),
+  // 投稿に添える一言メッセージ（任意・VALIDATION_LIMITS.body.max 文字以内）
+  message: text("message"),
   // 公開状態: 'draft' | 'pending' | 'published'（既定）。news と同じ扱い
   status: varchar("status", { length: 10 }).notNull().default("published"),
   // 投稿した管理者のID（アカウント削除時はNULLになる）
@@ -318,6 +322,8 @@ export const notificationSettings = pgTable("notification_settings", {
     .unique(),
   notice_email: boolean("notice_email").notNull().default(true),
   survey_email: boolean("survey_email").notNull().default(true),
+  // 新しい問い合わせのメール通知（admin / owner だけが対象）
+  inquiry_email: boolean("inquiry_email").notNull().default(true),
 });
 
 // ファイルストレージテーブル

@@ -129,6 +129,11 @@ export function AdminGameDetail({ id }: Props) {
 						</span>
 					)}
 				</div>
+				{post.message && (
+					<p className="pb-2 text-[16px] leading-[26px] tracking-[1px] whitespace-pre-wrap">
+						{post.message}
+					</p>
+				)}
 			</div>
 			<section aria-label="掲載の確認" className="flex flex-col gap-4">
 				<p className="text-[13px] leading-[20px] tracking-[1px] opacity-80">

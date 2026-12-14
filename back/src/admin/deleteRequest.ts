@@ -50,10 +50,11 @@ async function tryExecuteDeletion(requestId: string): Promise<boolean> {
   const allApproved = activeOwners.every((o) => approvedIds.has(o.id));
   if (!allApproved) return false;
 
-  // 全員承認 → ソフトデリート実行
+  // 全員承認 → ソフトデリート実行。
+  // オーナーの判断で削除したので、本人が account-recover で勝手に戻せないよう印を付ける
   await db
     .update(admin)
-    .set({ token: null, deleted_at: new Date() })
+    .set({ token: null, deleted_at: new Date(), deleted_by_owner: true })
     .where(eq(admin.id, req.target_user_id));
 
   // リクエスト削除（cascadeでapprovalsも消える）

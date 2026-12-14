@@ -53,7 +53,7 @@ export const adminPaths: Paths = {
       tags: [TAG],
       summary: "ログイン",
       description:
-        "成功時に token を HttpOnly Cookie で発行する。レートリミット: 1分に5回。",
+        "成功時に token を HttpOnly Cookie で発行する。削除から30日以内のアカウントは 403（account-recover で復活可）、ただしオーナーの承認で削除されたアカウントは 410（本人は復活できない）。レートリミット: 1分に5回。",
       security: [],
       requestBody: jsonBody({
         type: "object",
@@ -71,7 +71,7 @@ export const adminPaths: Paths = {
             },
           },
         }),
-        ...errors("BadRequest", "Unauthorized", "Forbidden", "TooManyRequests"),
+        ...errors("BadRequest", "Unauthorized", "Forbidden", "Gone", "TooManyRequests"),
       },
     },
   },
@@ -132,7 +132,8 @@ export const adminPaths: Paths = {
     post: {
       tags: [TAG],
       summary: "削除済みアカウントの復活",
-      description: "削除から30日以内のアカウントのみ復活可能。レートリミット: 1分に3回。",
+      description:
+        "自分で削除したアカウントのみ、削除から30日以内なら復活可能。オーナーの承認（削除依頼）で削除されたアカウントは 403。レートリミット: 1分に3回。",
       security: [],
       requestBody: jsonBody({
         type: "object",

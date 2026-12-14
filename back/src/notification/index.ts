@@ -3,17 +3,19 @@
 // GET   /api/notification-settings — 自分の通知設定（member 以上）
 // PATCH /api/notification-settings — 通知設定の変更（member 以上）
 //
-// 設定行が無いユーザーは既定（どちらも受け取る）として扱う。
+// inquiry_email（新しい問い合わせの通知）は admin / owner だけに送る。member の設定値は使わない。
+// 設定行が無いユーザーは既定（すべて受け取る）として扱う。
 // 全員分の行をあらかじめ作らずに済むよう、変更時に初めて行を作る。
 
 import { Hono } from "hono";
 import { eq, z } from "../index.js";
-import { isNull, and, or } from "drizzle-orm";
+import { isNull, and, or, inArray } from "drizzle-orm";
 import {
   db,
   admin,
   notificationSettings,
   authToken,
+  sendInquiryAdminNotificationEmail,
   sendNoticeNotificationEmail,
   sendSurveyNotificationEmail,
 } from "../shared/index.js";
@@ -22,15 +24,23 @@ import type { Context } from "hono";
 
 const app = new Hono();
 
-const DEFAULT_SETTINGS = { notice_email: true, survey_email: true };
+const DEFAULT_SETTINGS = {
+  notice_email: true,
+  survey_email: true,
+  inquiry_email: true,
+};
 
 const updateSchema = z
   .object({
     notice_email: z.boolean().optional(),
     survey_email: z.boolean().optional(),
+    inquiry_email: z.boolean().optional(),
   })
   .refine(
-    (v) => v.notice_email !== undefined || v.survey_email !== undefined,
+    (v) =>
+      v.notice_email !== undefined ||
+      v.survey_email !== undefined ||
+      v.inquiry_email !== undefined,
     "変更する項目を指定してください。",
   );
 
@@ -51,6 +61,7 @@ async function getSettings(c: Context) {
       data: {
         notice_email: row?.notice_email ?? DEFAULT_SETTINGS.notice_email,
         survey_email: row?.survey_email ?? DEFAULT_SETTINGS.survey_email,
+        inquiry_email: row?.inquiry_email ?? DEFAULT_SETTINGS.inquiry_email,
       },
     },
     200,
@@ -100,6 +111,7 @@ async function updateSettings(c: Context) {
       data: {
         notice_email: saved[0]?.notice_email ?? next.notice_email,
         survey_email: saved[0]?.survey_email ?? next.survey_email,
+        inquiry_email: saved[0]?.inquiry_email ?? next.inquiry_email,
       },
     },
     200,
@@ -117,17 +129,20 @@ export default app;
 // 通知の送信
 // ---------------------------------------------------------------------------
 
-type NotificationKind = "notice" | "survey";
+type NotificationKind = "notice" | "survey" | "inquiry";
+
+const NOTIFICATION_COLUMNS = {
+  notice: notificationSettings.notice_email,
+  survey: notificationSettings.survey_email,
+  inquiry: notificationSettings.inquiry_email,
+} as const;
 
 /**
  * 通知を受け取る設定のユーザーのメールアドレスを集める。
  * 設定行が無いユーザーも既定で受け取る対象に含める。
  */
 async function recipientsFor(kind: NotificationKind): Promise<string[]> {
-  const column =
-    kind === "notice"
-      ? notificationSettings.notice_email
-      : notificationSettings.survey_email;
+  const column = NOTIFICATION_COLUMNS[kind];
 
   const rows = await db
     .select({ email: admin.email })
@@ -136,6 +151,8 @@ async function recipientsFor(kind: NotificationKind): Promise<string[]> {
     .where(
       and(
         isNull(admin.deleted_at),
+        // 問い合わせは管理画面で対応する人（admin / owner）だけに知らせる
+        kind === "inquiry" ? inArray(admin.role, ["admin", "owner"]) : undefined,
         // 設定行が無い＝既定で受け取る
         or(isNull(notificationSettings.id), eq(column, true)),
       ),
@@ -151,7 +168,7 @@ async function recipientsFor(kind: NotificationKind): Promise<string[]> {
  * ログだけ残して後追いできるようにする方針のため（設計書 §10 G）。
  */
 export function notifyMembers(
-  kind: NotificationKind,
+  kind: Exclude<NotificationKind, "inquiry">,
   title: string,
 ): void {
   void (async () => {
@@ -164,6 +181,27 @@ export function notifyMembers(
         : sendSurveyNotificationEmail(recipients, title));
     } catch (e) {
       console.error(`[notification] ${kind} の通知メール送信に失敗:`, e);
+    }
+  })();
+}
+
+/**
+ * 新しい問い合わせを管理者（admin / owner）にメールで知らせる。
+ *
+ * notifyMembers と同じく問い合わせ処理からは待たずに呼ぶ。通知に失敗しても問い合わせ自体は成功させる。
+ */
+export function notifyStaffOfInquiry(data: {
+  id: string;
+  name: string;
+  title: string;
+}): void {
+  void (async () => {
+    try {
+      const recipients = await recipientsFor("inquiry");
+      if (recipients.length === 0) return;
+      await sendInquiryAdminNotificationEmail(recipients, data);
+    } catch (e) {
+      console.error("[notification] inquiry の通知メール送信に失敗:", e);
     }
   })();
 }

@@ -3,10 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdminPageLayout } from "@/components/admin/AdminPageLayout";
 import { GuideTopicCard } from "@/components/admin/guide/GuideParts";
-import {
-	findGuideTopic,
-	guideGroups,
-} from "@/components/admin/guide/guideData";
+import { findGuideTopic } from "@/components/admin/guide/guideData";
 import { adminRoutes, guideTopicPath } from "@/lib/admin/routes";
 import { getCurrentUser } from "@/lib/auth";
 
@@ -14,10 +11,9 @@ type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const { id } = await params;
-	const topic = guideGroups
-		.flatMap((g) => g.topics)
-		// オーナー専用の項目名を、開けない人のタブに出さない
-		.find((t) => t.id === id && !t.ownerOnly);
+	const user = await getCurrentUser();
+	// オーナー専用の項目名を、開けない人のタブに出さない
+	const topic = findGuideTopic(id, user?.role === "owner")?.topic;
 	return {
 		title: `${topic?.title ?? "詳しい説明"} | 西尾ブレイズ 管理画面`,
 	};

@@ -65,7 +65,8 @@ export function AccountRecoverForm() {
 			router.replace(await fetchHomePath());
 			router.refresh();
 		} catch (error) {
-			// 401: メールアドレス・パスワード違い / 400: 削除されていない / 403: 30日を過ぎている（back の文言を出す）
+			// 401: メールアドレス・パスワード違い / 400: 削除されていない
+			// 403: 30日を過ぎている・オーナーの承認で削除された（back の文言を出す）
 			setSubmitError(
 				error instanceof ApiError && error.status === 429
 					? "試行回数の上限に達しました。1分後に再試行してください。"

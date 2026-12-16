@@ -20,6 +20,7 @@ import accountRecoverApp from "./admin/accountRecover.js";
 import userManagementApp from "./admin/userManagement.js";
 import invitationsApp from "./admin/invitations.js";
 import deleteRequestApp from "./admin/deleteRequest.js";
+import deletedUsersApp from "./admin/deletedUsers.js";
 import forgotPasswordApp from "./admin/forgotPassword.js";
 import resetPasswordApp from "./admin/resetPassword.js";
 
@@ -100,6 +101,7 @@ app.route("/", accountRecoverApp);
 app.route("/", userManagementApp);
 app.route("/", invitationsApp);
 app.route("/", deleteRequestApp);
+app.route("/", deletedUsersApp);
 app.route("/", forgotPasswordApp);
 app.route("/", resetPasswordApp);
 app.route("/", newsApp);

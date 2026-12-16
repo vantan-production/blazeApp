@@ -33,6 +33,7 @@ export const adminRoutes = {
 	users: "/admin/users",
 	invitations: "/admin/invitations",
 	deleteRequests: "/admin/delete-requests",
+	deletedUsers: "/admin/deleted-users",
 
 	// 関係者向けの資料庫（規約・年間スケジュールなどの配布ファイル）
 	documents: "/admin/documents",

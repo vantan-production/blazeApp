@@ -318,6 +318,91 @@ describe("POST /api/admin/account-recover", () => {
     expect(res.status).toBe(400);
   });
 
+  it("オーナーの承認で削除されたアカウントは本人が復活できない（403）・ログインは 410", async () => {
+    const ownerCookie = await registerAndLogin("Owner", `kick-owner${D}`);
+    await registerAndLogin("Kicked", `kicked${D}`);
+    const users = await getUsers(ownerCookie);
+    const kickedId = users.find((u) => u.email === `kicked${D}`)?.id;
+    if (!kickedId) throw new Error("削除対象のユーザーが見つかりません");
+
+    // オーナーが1人だけなので、依頼した時点で削除が成立する
+    const delRes = await app.request(`/api/admin/users/${kickedId}/delete-request`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: ownerCookie },
+    });
+    expect(delRes.status).toBe(200);
+
+    const recoverRes = await app.request("/api/admin/account-recover", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: `kicked${D}`, password: "Test@Password1!" }),
+    });
+    expect(recoverRes.status).toBe(403);
+    expect(recoverRes.headers.get("set-cookie")).toBeNull();
+
+    const loginRes = await app.request("/api/admin/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: `kicked${D}`, password: "Test@Password1!" }),
+    });
+    expect(loginRes.status).toBe(410);
+  });
+
+  it("承認がそろう前に自分で削除しても、オーナー全員が承認すれば本人は復活できない（403）", async () => {
+    const ownerCookie = await registerTwoOwners(`req-owner${D}`, `appr-owner${D}`);
+    const targetCookie = await registerAndLogin("Target", `pre-del${D}`, undefined, "member");
+    const targetId = (await getUsers(ownerCookie)).find((u) => u.email === `pre-del${D}`)?.id;
+    if (!targetId) throw new Error("削除対象のユーザーが見つかりません");
+
+    // オーナーが2人いるので、依頼した時点ではまだ削除されない
+    const reqRes = await app.request(`/api/admin/users/${targetId}/delete-request`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: ownerCookie },
+    });
+    expect(reqRes.status).toBe(200);
+    const { data } = (await reqRes.json()) as { data: { request_id: string } };
+
+    // 承認がそろう前に、対象の本人が自分で削除する
+    const selfRes = await app.request("/api/admin/account-delete", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json", Cookie: targetCookie },
+      body: JSON.stringify({ password: "Test@Password1!" }),
+    });
+    expect(selfRes.status).toBe(200);
+
+    const approverCookie = extractCookie(
+      (await login(`appr-owner${D}`, "Test@Password1!")).headers.get("set-cookie") ?? "",
+    );
+    const approveRes = await app.request(`/api/admin/delete-requests/${data.request_id}/approve`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: approverCookie },
+    });
+    expect(approveRes.status).toBe(200);
+
+    const recoverRes = await app.request("/api/admin/account-recover", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: `pre-del${D}`, password: "Test@Password1!" }),
+    });
+    expect(recoverRes.status).toBe(403);
+    expect(recoverRes.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("自分で削除したアカウントはログイン時に 403（復活の案内）", async () => {
+    const cookie = await registerTwoOwners(`self-del${D}`, `self-del-co${D}`);
+    await app.request("/api/admin/account-delete", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify({ password: "Test@Password1!" }),
+    });
+    const loginRes = await app.request("/api/admin/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: `self-del${D}`, password: "Test@Password1!" }),
+    });
+    expect(loginRes.status).toBe(403);
+  });
+
   it("パスワード誤りは 401", async () => {
     const cookie = await registerAndLogin("Recover2", `recover2${D}`);
     await app.request("/api/admin/account-delete", {

@@ -11,6 +11,7 @@ import {
   processImageUpload,
   sendInquiryAutoReplyEmail,
 } from "../shared/index.js";
+import { notifyStaffOfInquiry } from "../notification/index.js";
 import type { Context } from "hono";
 
 export const create = async (c: Context) => {
@@ -72,6 +73,11 @@ export const create = async (c: Context) => {
     await sendInquiryAutoReplyEmail({ email, name, title, body: bodyText });
   } catch (e) {
     console.error("[inquiry] 自動返信メール送信失敗:", e);
+  }
+
+  // 管理者への新着通知（待たずに送る。失敗しても問い合わせ自体は成功扱い）
+  if (inserted[0]) {
+    notifyStaffOfInquiry({ id: inserted[0].id });
   }
 
   return c.json({ success: true, message: "問い合わせを送信しました。", data: inserted[0] }, 200);

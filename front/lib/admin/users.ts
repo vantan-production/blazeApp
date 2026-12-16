@@ -96,6 +96,27 @@ export type DeleteRequestCreated = {
 	expires_at: string;
 };
 
+/** GET /api/admin/deleted-users の一件（削除から30日以内のもののみ） */
+export type DeletedUser = {
+	id: string;
+	name: string;
+	email: string;
+	role: AdminRole;
+	deleted_at: string;
+	/** 削除した人の id。本人なら id と同じ。null は記録なし */
+	deleted_by: string | null;
+	deleted_by_name: string | null;
+	/** 完全に消える日時（これ以降は元に戻せない） */
+	expires_at: string;
+};
+
+/** 誰が削除したかの表示 */
+export const deletedByLabel = (user: DeletedUser) => {
+	if (!user.deleted_by) return "記録なし";
+	if (user.deleted_by === user.id) return "本人";
+	return `${user.deleted_by_name ?? "（不明なユーザー）"}（オーナー）`;
+};
+
 type ApiFieldError = { field: string; message: string };
 
 /** back のエラーボディ（{ success: false, errors }）から最初のメッセージを取り出す */

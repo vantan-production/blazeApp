@@ -50,6 +50,7 @@ const UUID_PATTERN =
 type GameResponse = {
 	id: string;
 	images: { id: string; url: string }[];
+	message?: string | null;
 	created_at: string;
 };
 
@@ -181,6 +182,7 @@ export async function getMatchPostsPage(
 		id: game.id,
 		date: formatDate(game.created_at),
 		dateTime: game.created_at,
+		message: game.message ?? null,
 		photos: (game.images ?? []).map((image) => ({
 			id: image.id,
 			src: image.url,

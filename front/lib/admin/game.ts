@@ -16,6 +16,8 @@ export type GamePost = {
 	/** 1枚目の画像の署名付きURL（画像が無ければ null） */
 	img_url: string | null;
 	images: GameImage[];
+	/** 投稿に添えた一言メッセージ（無ければ null） */
+	message: string | null;
 	created_at: string;
 };
 

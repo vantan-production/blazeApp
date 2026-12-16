@@ -297,7 +297,7 @@ describe("投稿申請", () => {
 // --- G. 通知設定 ---
 
 describe("通知設定", () => {
-  it("既定ではどちらも有効", async () => {
+  it("既定ではすべて有効", async () => {
     const cookie = await setupOwner();
     const res = await app.request("/api/notification-settings", {
       headers: { Cookie: cookie },
@@ -307,7 +307,7 @@ describe("通知設定", () => {
     const body = (await res.json()) as {
       data: { notice_email: boolean; survey_email: boolean };
     };
-    expect(body.data).toEqual({ notice_email: true, survey_email: true });
+    expect(body.data).toEqual({ notice_email: true, survey_email: true, inquiry_email: true });
   });
 
   it("片方だけ無効にできる", async () => {
@@ -347,7 +347,7 @@ describe("通知設定", () => {
     const body = (await get.json()) as {
       data: { notice_email: boolean; survey_email: boolean };
     };
-    expect(body.data).toEqual({ notice_email: false, survey_email: false });
+    expect(body.data).toEqual({ notice_email: false, survey_email: false, inquiry_email: true });
   });
 
   it("設定は利用者ごとに独立している", async () => {

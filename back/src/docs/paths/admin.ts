@@ -53,7 +53,7 @@ export const adminPaths: Paths = {
       tags: [TAG],
       summary: "ログイン",
       description:
-        "成功時に token を HttpOnly Cookie で発行する。レートリミット: 1分に5回。",
+        "成功時に token を HttpOnly Cookie で発行する。削除から30日以内のアカウントは 403（account-recover で復活可）、ただしオーナーの承認で削除されたアカウントは 410（本人は復活できない）。レートリミット: 1分に5回。",
       security: [],
       requestBody: jsonBody({
         type: "object",
@@ -71,7 +71,7 @@ export const adminPaths: Paths = {
             },
           },
         }),
-        ...errors("BadRequest", "Unauthorized", "Forbidden", "TooManyRequests"),
+        ...errors("BadRequest", "Unauthorized", "Forbidden", "Gone", "TooManyRequests"),
       },
     },
   },
@@ -123,7 +123,7 @@ export const adminPaths: Paths = {
       }),
       responses: {
         "200": messageResponse("削除成功"),
-        ...errors("BadRequest", "Unauthorized"),
+        ...errors("BadRequest", "Unauthorized", "Conflict"),
       },
     },
   },
@@ -132,7 +132,8 @@ export const adminPaths: Paths = {
     post: {
       tags: [TAG],
       summary: "削除済みアカウントの復活",
-      description: "削除から30日以内のアカウントのみ復活可能。レートリミット: 1分に3回。",
+      description:
+        "自分で削除したアカウントのみ、削除から30日以内なら復活可能。オーナーの承認（削除依頼）で削除されたアカウントは 403。レートリミット: 1分に3回。",
       security: [],
       requestBody: jsonBody({
         type: "object",
@@ -141,7 +142,7 @@ export const adminPaths: Paths = {
       }),
       responses: {
         "200": messageResponse("復活成功"),
-        ...errors("BadRequest", "Unauthorized", "TooManyRequests"),
+        ...errors("BadRequest", "Unauthorized", "Forbidden", "TooManyRequests"),
       },
     },
   },
@@ -233,6 +234,51 @@ export const adminPaths: Paths = {
       responses: {
         "200": messageResponse("リクエスト作成"),
         ...errors("BadRequest", "Unauthorized", "Forbidden", "NotFound", "Conflict"),
+      },
+    },
+  },
+
+  "/api/admin/deleted-users": {
+    get: {
+      tags: [TAG],
+      summary: "削除済みアカウントの一覧（owner のみ）",
+      description:
+        "削除から30日以内のアカウントを、削除日時の新しい順に返す。deleted_by は削除した人（自分で削除したら本人、削除依頼なら依頼した owner）。記録が無ければ null。",
+      responses: {
+        "200": jsonResponse("取得成功", {
+          total: { type: "integer" },
+          data: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                id: { type: "string", format: "uuid" },
+                name: { type: "string" },
+                email: { type: "string", format: "email" },
+                role: { type: "string", enum: ["owner", "admin", "member"] },
+                deleted_at: { type: "string", format: "date-time" },
+                deleted_by: { type: ["string", "null"], format: "uuid" },
+                deleted_by_name: { type: ["string", "null"] },
+                expires_at: { type: "string", format: "date-time" },
+              },
+            },
+          },
+        }),
+        ...errors("Unauthorized", "Forbidden"),
+      },
+    },
+  },
+
+  "/api/admin/users/{userId}/restore": {
+    post: {
+      tags: [TAG],
+      summary: "削除済みアカウントを元に戻す（owner のみ）",
+      description:
+        "削除から30日以内なら、誰が削除したアカウントでも元に戻せる。本人は今までのパスワードでログインし直す。",
+      parameters: [pathParam("userId", "元に戻すユーザーID")],
+      responses: {
+        "200": messageResponse("復元成功"),
+        ...errors("Unauthorized", "Forbidden", "NotFound"),
       },
     },
   },

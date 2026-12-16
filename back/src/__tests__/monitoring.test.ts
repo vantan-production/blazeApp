@@ -51,6 +51,7 @@ describe("classify()", () => {
     expect(classify("/api/admin/login", 401, false, true)).toBe("login_failed");
     // 削除済みアカウントへのログイン（403）も試行として数える
     expect(classify("/api/admin/login", 403, false, true)).toBe("login_failed");
+    expect(classify("/api/admin/login", 410, false, true)).toBe("login_failed");
     // 入力不正（400）は攻撃の信号にならないので記録しない
     expect(classify("/api/admin/login", 400, false, true)).toBeNull();
     // ただしオリジン不正による403は、パスワード間違いではなくCSRFとして扱う

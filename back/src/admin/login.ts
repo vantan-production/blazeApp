@@ -16,6 +16,7 @@ import {
   redisClient,
 } from "../shared/index.js";
 import { clientIp, setSecurityActor } from "../utils/monitoring.js";
+import { setAuditUser } from "../utils/auditLog.js";
 import { tokenCookie } from "../utils/authCookie.js";
 
 // タイミング攻撃対策用のダミーハッシュ（ユーザーが存在しない場合に使用）
@@ -86,6 +87,7 @@ app.post("/api/admin/login", loginLimiter, async (c) => {
     .where(eq(admin.email, email));
 
   const user = existingUsers[0];
+  setAuditUser(c, user);
 
   // タイミング攻撃対策：ユーザーが存在しない場合もダミーハッシュでbcrypt.compareを実行し応答時間を均一化
   const isPasswordValid = await bcrypt.compare(

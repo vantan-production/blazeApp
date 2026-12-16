@@ -11,6 +11,7 @@ import {
   replaceMediaOnS3,
 } from "../shared/index.js";
 import type { Context } from "hono";
+import { setAuditDetail } from "../utils/auditLog.js";
 import type { NewsType } from "./handlers.js";
 
 export function createUpdate(type: NewsType, label: string, s3Prefix: string) {
@@ -22,6 +23,7 @@ export function createUpdate(type: NewsType, label: string, s3Prefix: string) {
     if (existing.length === 0 || existing[0]!.type !== type) {
       return c.json({ success: false, errors: `${label}が見つかりません。` }, 404);
     }
+    setAuditDetail(c, `「${existing[0]!.title}」`);
 
     const body = await c.req.parseBody();
 

@@ -34,6 +34,8 @@ export const adminRoutes = {
 	invitations: "/admin/invitations",
 	deleteRequests: "/admin/delete-requests",
 	deletedUsers: "/admin/deleted-users",
+	// owner 専用: 誰が・いつ・何をしたかの記録
+	auditLogs: "/admin/audit-logs",
 
 	// 関係者向けの資料庫（規約・年間スケジュールなどの配布ファイル）
 	documents: "/admin/documents",

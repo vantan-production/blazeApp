@@ -18,6 +18,7 @@ import {
   redisClient,
 } from "../shared/index.js";
 import { clientIp } from "../utils/monitoring.js";
+import { setAuditUser } from "../utils/auditLog.js";
 
 const app = new Hono();
 
@@ -101,6 +102,7 @@ app.post("/api/admin/reset-password", resetPasswordLimiter, async (c) => {
   if (!user) {
     return c.json({ success: false, errors: INVALID_TOKEN_MESSAGE }, 400);
   }
+  setAuditUser(c, user);
 
   // パスワード強度チェック（名前・メールから推測しやすいものを弾く）
   const strengthResult = zxcvbn(password, [

@@ -190,6 +190,13 @@
       "when": 1784850080000,
       "tag": "0026_deleted_by",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1784850090000,
+      "tag": "0027_audit_logs",
+      "breakpoints": true
     }
   ]
 }

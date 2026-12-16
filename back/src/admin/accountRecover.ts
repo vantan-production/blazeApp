@@ -18,6 +18,7 @@ import {
 } from "../shared/index.js";
 import { clientIp } from "../utils/monitoring.js";
 import { tokenCookie } from "../utils/authCookie.js";
+import { setAuditUser } from "../utils/auditLog.js";
 
 const app = new Hono();
 
@@ -83,6 +84,7 @@ app.post("/api/admin/account-recover", recoverLimiter, async (c) => {
     .where(eq(admin.email, email));
 
   const user = existingUsers[0];
+  setAuditUser(c, user);
 
   // タイミング攻撃対策：常にbcrypt.compareを実行
   const isPasswordValid = await bcrypt.compare(

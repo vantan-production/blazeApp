@@ -1,9 +1,10 @@
 // 開発担当への質問 API
-// POST /api/developer-contact — サイトの不具合・使い方の質問を、開発担当にだけメールで送る（member 以上）
+// POST /api/developer-contact — サイトの不具合・使い方の質問を、開発担当にメールで送る（member 以上）
 //
 // 公開サイトの問い合わせ（/api/inquiry）はオーナー・投稿担当の全員が読めるため、別の窓口にしている。
 // DBには保存しない。開発担当は届いたメールに返信すれば、そのまま質問した人に届く（Reply-To）。
 
+import { createHash } from "node:crypto";
 import type { Context } from "hono";
 import { requireMember, type Role } from "../db/roleGuard.js";
 import { Hono, z } from "../index.js";
@@ -68,8 +69,17 @@ app.post("/api/developer-contact", authToken, requireMember, limiter, async (c: 
     );
   }
 
+  // 時間切れで失敗と案内しても、裏で送信が終わっていることがある。送り直しても2通届かないように、
+  // 同じ人の同じ質問は同じキーにする（Resend が24時間は1通にまとめる）
+  const idempotencyKey = `developer-contact/${createHash("sha256")
+    .update(JSON.stringify([user.id, message]))
+    .digest("hex")}`;
+
   try {
-    await withTimeout(sendMailMessage(message, "開発担当への質問メール"), SEND_TIMEOUT_MS);
+    await withTimeout(
+      sendMailMessage(message, "開発担当への質問メール", { idempotencyKey }),
+      SEND_TIMEOUT_MS,
+    );
   } catch (e) {
     logAppError("developerContact.send", e, { requestId: c.get("requestId"), userId: user.id });
     return c.json(

@@ -162,8 +162,8 @@ export class BackendStack extends cdk.Stack {
     }
 
     // 開発担当への質問（back/src/developerContact）の宛先（カンマ区切りで複数可）。
-    // 未指定なら監視アラートと同じ宛先に送る（どちらも開発・保守の担当者が受け取るため）。
-    // alertEmail にオーナーなど開発担当以外を足すときは、こちらを分けて設定する
+    // 未指定なら監視アラートと同じ宛先に送る。alertEmail にオーナーなど開発担当以外が入っていると
+    // その人にも質問が届くので、その場合はこちらに開発担当だけを設定する
     const developerContactEmail =
       (this.node.tryGetContext("developerContactEmail") as string | undefined) || alertEmail;
 

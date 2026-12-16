@@ -8,7 +8,7 @@ export const memberRoutes = {
 	submissions: "/members/submissions",
 	// 関係者ページの使い方
 	guide: "/members/guide",
-	// サイトの不具合・使い方を開発担当にだけ送るフォーム
+	// サイトの不具合・使い方を開発担当に送るフォーム
 	developerContact: "/members/developer-contact",
 } as const;
 

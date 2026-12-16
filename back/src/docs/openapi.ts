@@ -73,7 +73,7 @@ export const buildOpenApiDocument = (serverUrl: string): JsonSchema => ({
     { name: "実績", description: "実績投稿（画像・動画・ファイル対応）" },
     { name: "試合結果", description: "公開サイト「前回の試合結果」に出す大会・スコア" },
     { name: "問い合わせ", description: "問い合わせの受信・対応ステータス・返信" },
-    { name: "開発担当への質問", description: "不具合・使い方の質問を開発担当にだけメールで送る" },
+    { name: "開発担当への質問", description: "不具合・使い方の質問を開発担当にメールで送る" },
     { name: "体験申し込み", description: "体験申し込みの受付と管理" },
     {
       name: "体験申込者への連絡",

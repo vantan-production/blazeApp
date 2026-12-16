@@ -51,7 +51,7 @@ export const adminRoutes = {
 	// 管理画面の使い方（すぐ始められる「かんたんガイド」と、画面ごとの「くわしい説明」）
 	guide: "/admin/guide",
 	guideDetails: "/admin/guide/details",
-	// サイトの不具合・使い方を開発担当にだけ送るフォーム
+	// サイトの不具合・使い方を開発担当に送るフォーム
 	developerContact: "/admin/developer-contact",
 } as const;
 

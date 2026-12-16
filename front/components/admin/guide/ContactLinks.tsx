@@ -13,7 +13,7 @@ export function ContactLinks({
 			<h2 className="text-[20px] leading-[28px] font-bold">質問する</h2>
 			<div className="flex flex-col gap-2">
 				<p className="text-[16px] leading-[26px]">
-					サイトの不具合や、使い方が分からないとき。開発担当にだけ届きます。
+					サイトの不具合や、使い方が分からないとき。サイトの開発担当にメールで届きます。
 				</p>
 				<GuideLinkButton href={developerContactHref}>
 					開発担当に質問する

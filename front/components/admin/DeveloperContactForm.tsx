@@ -69,7 +69,7 @@ export function DeveloperContactForm() {
 		>
 			<div className="flex flex-col gap-2 text-[15px] leading-[24px] text-brand-white">
 				<p>
-					サイトの不具合や使い方の質問を、開発担当にだけ送れます。どの画面で、何をしたときに困ったかを書いてください。
+					サイトの不具合や使い方の質問を、開発担当にメールで送れます。どの画面で、何をしたときに困ったかを書いてください。
 				</p>
 				<p>
 					お名前とメールアドレスも一緒に送られます。返信は、ログインに使っているメールアドレスに届きます。パスワードは書かないでください。
@@ -83,6 +83,8 @@ export function DeveloperContactForm() {
 				value={body}
 				onChange={(event) => setBody(event.target.value)}
 				error={errors.body}
+				// 送信中に書き換えた内容は送られないまま消えるので、触れないようにする
+				disabled={pending}
 			/>
 			{submitError && <AdminFieldError message={submitError} tone="dark" />}
 			<AdminButton type="submit" variant="light" disabled={pending}>

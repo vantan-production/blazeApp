@@ -38,7 +38,7 @@ const post = (body: unknown, cookie?: string) =>
   });
 
 describe("POST /api/developer-contact", () => {
-  it("関係者も送れて、開発担当にだけ届き、返信先は質問した人になる", async () => {
+  it("関係者も送れて、開発担当の宛先に届き、返信先は質問した人になる", async () => {
     const cookie = await registerAndLogin("Member", `member${D}`, undefined, "member");
     sendSpy.mockClear();
 
@@ -73,6 +73,14 @@ describe("POST /api/developer-contact", () => {
     vi.stubEnv("DEVELOPER_CONTACT_EMAIL", " , ");
     expect((await post({ body: "質問" }, ownerCookie)).status).toBe(503);
     expect(sendSpy).not.toHaveBeenCalled();
+  });
+
+  it("同じ質問の送り直しは同じ冪等キーになり、違う質問では変わる", async () => {
+    for (const body of ["同じ質問", "同じ質問", "別の質問"]) await post({ body }, ownerCookie);
+    const keys = sendSpy.mock.calls.map(([, options]) => options?.idempotencyKey);
+    expect(keys[0]).toBeTruthy();
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
   });
 
   it("メールを送れなければ 502 を返す", async () => {

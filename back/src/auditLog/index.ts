@@ -1,6 +1,6 @@
 // 操作ログ API（owner専用）
 // GET /api/admin/audit-logs               — 一覧（新しい順・10件ずつ。userId / result で絞り込み）
-// GET /api/admin/audit-logs/export?days=  — CSV でダウンロード（不具合の調査などで担当者に渡す用）
+// GET /api/admin/audit-logs/export?days=&userId=  — CSV でダウンロード（不具合の調査などで担当者に渡す用）
 
 import { and, count, desc, eq, gte, lt, type SQL } from "drizzle-orm";
 import type { Context } from "hono";
@@ -75,12 +75,22 @@ app.get("/api/admin/audit-logs/export", authToken, requireOwner, async (c) => {
   if (!days.success) {
     return c.json({ success: false, errors: "期間は1〜365日で指定してください。" }, 400);
   }
-  setAuditDetail(c, `直近${days.data}日分`);
+  // 本人から開示を求められたときに、ほかの人の分まで渡さずに済むよう、人でも絞り込める
+  const userId = c.req.query("userId");
+  if (userId !== undefined && !isUuid(userId)) {
+    return c.json({ success: false, errors: "userId の形式が正しくありません。" }, 400);
+  }
+  setAuditDetail(c, `直近${days.data}日分${userId ? "（1人分）" : ""}`);
 
   const rows = await db
     .select()
     .from(auditLogs)
-    .where(gte(auditLogs.created_at, new Date(Date.now() - days.data * DAY_MS)))
+    .where(
+      and(
+        gte(auditLogs.created_at, new Date(Date.now() - days.data * DAY_MS)),
+        userId ? eq(auditLogs.user_id, userId) : undefined,
+      ),
+    )
     .orderBy(desc(auditLogs.created_at), desc(auditLogs.id))
     .limit(EXPORT_MAX_ROWS);
 

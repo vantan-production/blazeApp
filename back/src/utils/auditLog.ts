@@ -88,8 +88,8 @@ export const AUDIT_ACTIONS: Record<string, string> = {
   "GET /api/documents/:id/download": "資料をダウンロード",
   "GET /api/members/gallery/:imageId/download": "原本の写真をダウンロード",
   "POST /api/submissions": "投稿を申請",
-  "POST /api/submissions/:id/approve": "投稿申請を承認",
-  "POST /api/submissions/:id/reject": "投稿申請を却下",
+  "PATCH /api/submissions/:id/approve": "投稿申請を承認",
+  "PATCH /api/submissions/:id/reject": "投稿申請を却下",
   "POST /api/consent-requests": "写真の取り下げを依頼",
   "PATCH /api/consent-requests/:id": "写真の取り下げ依頼に対応",
 };
@@ -106,8 +106,17 @@ const PUBLIC_ACTIONS = new Set([
 ]);
 
 /**
+ * 誰でも送れるフォーム。入力エラーはレートリミットに数えられず（skipFailedRequests）何度でも送れるので、
+ * 成功したものだけを記録する
+ */
+const PUBLIC_FORMS = new Set(["POST /api/inquiry", "POST /api/trial-application"]);
+
+/** 記録の書き込みを待つ上限。DBが詰まっていても、利用者への応答をこれ以上は遅らせない */
+const WRITE_WAIT_MS = 2000;
+
+/**
  * 認証ミドルウェアを通らない操作（ログインなど）で、どのアカウントの話かを記録に残す。
- * ログインの失敗では「狙われたアカウント」を指す（本人が操作したとは限らない）
+ * ログイン・復活の失敗では「狙われたアカウント」を指す（本人が操作したとは限らない）
  */
 export const setAuditUser = (c: Context, user: AuditUser | undefined): void => {
   if (user) c.set("auditUser", { id: user.id, name: user.name, role: user.role });
@@ -142,9 +151,11 @@ export const auditLog = (): MiddlewareHandler => async (c, next) => {
   const user = (c.get("user") ?? c.get("auditUser")) as AuditUser | undefined;
   // ログインしていない人が大量に送っても増え続けないようにする（monitoring.ts の rate_limited などで数えている）
   if (status === 429 || (!user && !PUBLIC_ACTIONS.has(key))) return;
+  if (status >= 400 && PUBLIC_FORMS.has(key)) return;
 
-  try {
-    await db.insert(auditLogs).values({
+  const write = db
+    .insert(auditLogs)
+    .values({
       user_id: user?.id,
       user_name: user?.name,
       user_role: user?.role,
@@ -156,15 +167,27 @@ export const auditLog = (): MiddlewareHandler => async (c, next) => {
       status,
       ip: clientIp(c).slice(0, 64),
       request_id: c.get("requestId") as string | undefined,
-    });
-  } catch (e) {
-    // 操作自体は済んでいるので、記録の失敗で利用者にエラーを返さない。CloudWatch 側に残して気づけるようにする
-    logAppError("auditLog.insert", e, {
-      requestId: c.get("requestId"),
-      userId: user?.id,
-      method,
-      path: c.req.path,
-      status,
-    });
-  }
+    })
+    .then(
+      () => {},
+      // 操作自体は済んでいるので、記録の失敗で利用者にエラーを返さない。CloudWatch 側に残して気づけるようにする
+      (e: unknown) =>
+        logAppError("auditLog.insert", e, {
+          requestId: c.get("requestId"),
+          userId: user?.id,
+          method,
+          path: c.req.path,
+          status,
+        }),
+    );
+
+  // 上限を過ぎても書き込みは裏で続く（失敗すれば上の logAppError に残る）
+  let timer: NodeJS.Timeout | undefined;
+  await Promise.race([
+    write,
+    new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, WRITE_WAIT_MS);
+    }),
+  ]);
+  clearTimeout(timer);
 };

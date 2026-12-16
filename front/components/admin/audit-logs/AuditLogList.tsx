@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { UsersTag } from "@/components/admin/users/UsersPageLayout";
 import { toErrorMessage } from "@/lib/admin/api";
 import {
@@ -36,8 +36,14 @@ export function AuditLogList() {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 
+	// 最後に送ったリクエストの番号。絞り込みを変える前の応答が後から届いても混ざらないようにする
+	const latestRequest = useRef(0);
+
 	const fetchPage = useCallback(
-		(nextPage: number, isCurrent: () => boolean = () => true) => {
+		(nextPage: number) => {
+			latestRequest.current += 1;
+			const requestNumber = latestRequest.current;
+			const isCurrent = () => requestNumber === latestRequest.current;
 			const params = new URLSearchParams({ page: String(nextPage) });
 			if (userId) params.set("userId", userId);
 			if (result) params.set("result", result);
@@ -66,10 +72,9 @@ export function AuditLogList() {
 	);
 
 	useEffect(() => {
-		let current = true;
-		fetchPage(1, () => current);
+		fetchPage(1);
 		return () => {
-			current = false;
+			latestRequest.current += 1;
 		};
 	}, [fetchPage]);
 
@@ -89,12 +94,15 @@ export function AuditLogList() {
 	return (
 		<div className="flex w-full flex-col gap-6">
 			<div className="flex flex-col gap-2 text-[12px] leading-[20px] tracking-[0.5px]">
-				<p className="font-medium">CSVでダウンロード</p>
+				<p className="font-medium">
+					CSVでダウンロード（
+					{users.find((user) => user.id === userId)?.name ?? "全員"}の記録）
+				</p>
 				<div className="flex flex-wrap gap-4">
 					{EXPORT_DAYS.map((days) => (
 						<a
 							key={days}
-							href={`${API_BASE_URL}/api/admin/audit-logs/export?days=${days}`}
+							href={`${API_BASE_URL}/api/admin/audit-logs/export?days=${days}${userId ? `&userId=${userId}` : ""}`}
 							className="text-[14px] leading-[22px] underline transition-opacity hover:opacity-80"
 						>
 							{days === 365 ? "1年分" : `${days}日分`}

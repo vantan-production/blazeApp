@@ -331,6 +331,12 @@ export const adminPaths: Paths = {
           description: "直近何日分か",
           schema: { type: "integer", minimum: 1, maximum: 365, default: 30 },
         },
+        {
+          name: "userId",
+          in: "query",
+          description: "この人の操作だけに絞り込む",
+          schema: { type: "string", format: "uuid" },
+        },
       ],
       responses: {
         "200": {

@@ -20,16 +20,17 @@ export type AuditLog = {
 /** 結果での絞り込み（空文字はすべて） */
 export type AuditResultFilter = "" | "success" | "failure";
 
-const LOGIN_PATH = "/api/admin/login";
+/** メールアドレスを知っていれば本人でなくても試せる操作 */
+const UNVERIFIED_PATHS = ["/api/admin/login", "/api/admin/account-recover"];
 
 /**
- * 誰の操作かの表示。ログインの失敗は本人とは限らないので、
+ * 誰の操作かの表示。ログイン・復活の失敗は本人とは限らないので、
  * 操作した人ではなく「どのアカウントへの試行か」として出す
  */
 export const auditActorLabel = (log: AuditLog) => {
 	if (log.method === "SYSTEM") return "自動処理";
 	if (!log.user_name) return "ログインしていない人";
-	if (log.path === LOGIN_PATH && log.status >= 400)
+	if (UNVERIFIED_PATHS.includes(log.path) && log.status >= 400)
 		return `${log.user_name}さんのアカウント宛て`;
 	return log.user_name;
 };

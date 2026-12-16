@@ -89,6 +89,13 @@ describe("操作ログの記録", () => {
     expect(await logs()).toHaveLength(before);
   });
 
+  it("公開フォームの入力エラーは残さない（何度でも送れてテーブルが増え続けるため）", async () => {
+    const before = (await logs()).length;
+    const res = await send("POST", "/api/trial-application", undefined, {});
+    expect(res.status).toBe(400);
+    expect(await logs()).toHaveLength(before);
+  });
+
   it("個人情報の閲覧は残す", async () => {
     await app.request("/api/inquiry", { headers: { Cookie: ownerCookie } });
     expect(await logOf("問い合わせ一覧を閲覧")).toMatchObject({ user_name: "Owner", status: 200 });
@@ -163,6 +170,17 @@ describe("操作ログの閲覧", () => {
       headers: { Cookie: ownerCookie },
     });
     expect(bad.status).toBe(400);
+  });
+
+  it("CSV を1人分に絞り込める", async () => {
+    await registerAndLogin("Member", `member${D}`);
+    const member = (await getUsers(ownerCookie)).find((u) => u.email === `member${D}`);
+    const res = await app.request(`/api/admin/audit-logs/export?userId=${member?.id}`, {
+      headers: { Cookie: ownerCookie },
+    });
+    const csv = await res.text();
+    expect(csv).toContain('"Member"');
+    expect(csv).not.toContain('"Owner"');
   });
 
   it("CSV の値を数式として実行させない", () => {

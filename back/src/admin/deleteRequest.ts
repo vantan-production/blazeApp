@@ -54,23 +54,35 @@ async function tryExecuteDeletion(requestId: string): Promise<boolean> {
 
   // 全員承認 → ソフトデリート実行。
   // オーナーの判断で削除したので、本人が account-recover で勝手に戻せないよう印を付ける
-  await db
-    .update(admin)
-    .set({
-      token: null,
-      // 既に本人が削除していたら日時は変えない（30日後の完全削除を先延ばしにしない）
-      deleted_at: sql`COALESCE(${admin.deleted_at}, ${sql.param(new Date(), admin.deleted_at)})`,
-      deleted_by_owner: true,
-      deleted_by: req.requested_by,
-    })
-    .where(eq(admin.id, req.target_user_id));
+  return db.transaction(async (tx) => {
+    // オーナーの復元（deletedUsers.ts）と同時に走っても結果が混ざらないよう、どちらも対象ユーザーの行を先にロックする
+    await tx
+      .select({ id: admin.id })
+      .from(admin)
+      .where(eq(admin.id, req.target_user_id))
+      .for("update");
 
-  // リクエスト削除（cascadeでapprovalsも消える）
-  await db
-    .delete(deletionRequests)
-    .where(eq(deletionRequests.id, requestId));
+    // リクエスト削除（cascadeでapprovalsも消える）。
+    // 待っている間に取り消し・復元で消えていたら、その承認は無効なので削除しない
+    const claimed = await tx
+      .delete(deletionRequests)
+      .where(eq(deletionRequests.id, requestId))
+      .returning({ id: deletionRequests.id });
+    if (claimed.length === 0) return false;
 
-  return true;
+    await tx
+      .update(admin)
+      .set({
+        token: null,
+        // 既に本人が削除していたら日時は変えない（30日後の完全削除を先延ばしにしない）
+        deleted_at: sql`COALESCE(${admin.deleted_at}, ${sql.param(new Date(), admin.deleted_at)})`,
+        deleted_by_owner: true,
+        deleted_by: req.requested_by,
+      })
+      .where(eq(admin.id, req.target_user_id));
+
+    return true;
+  });
 }
 
 // 削除リクエスト作成

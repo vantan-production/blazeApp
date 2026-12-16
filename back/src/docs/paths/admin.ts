@@ -142,7 +142,7 @@ export const adminPaths: Paths = {
       }),
       responses: {
         "200": messageResponse("復活成功"),
-        ...errors("BadRequest", "Unauthorized", "TooManyRequests"),
+        ...errors("BadRequest", "Unauthorized", "Forbidden", "TooManyRequests"),
       },
     },
   },

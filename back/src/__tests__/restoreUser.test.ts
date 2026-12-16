@@ -109,13 +109,23 @@ describe("削除済みアカウントの復元", () => {
 
   it("削除済みのメールアドレスを招待すると、元に戻すよう案内する（409）", async () => {
     const email = `reinvite${D}`;
-    await deleteMember(email);
-    const res = await app.request("/api/admin/invitations", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Cookie: ownerCookie },
-      body: JSON.stringify({ email, role: "member" }),
-    });
-    expect(res.status).toBe(409);
-    expect(((await res.json()) as { errors: string }).errors).toContain("削除済み");
+    const id = await deleteMember(email);
+    const invite = async () => {
+      const res = await app.request("/api/admin/invitations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: ownerCookie },
+        body: JSON.stringify({ email, role: "member" }),
+      });
+      expect(res.status).toBe(409);
+      return ((await res.json()) as { errors: string }).errors;
+    };
+    expect(await invite()).toContain("元に戻してください");
+
+    // 30日を過ぎたものは戻せないので、戻すようには案内しない
+    await testDb
+      .update(admin)
+      .set({ deleted_at: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000) })
+      .where(eq(admin.id, id));
+    expect(await invite()).toContain("1時間ほど");
   });
 });

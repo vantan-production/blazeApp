@@ -1,8 +1,9 @@
 // 操作ログ API（owner専用）
 // GET /api/admin/audit-logs               — 一覧（新しい順・10件ずつ。userId / result で絞り込み）
+// GET /api/admin/audit-logs/users         — 記録に出てくる人（絞り込みの選択肢。削除済みの人も含む）
 // GET /api/admin/audit-logs/export?days=&userId=  — CSV でダウンロード（不具合の調査などで担当者に渡す用）
 
-import { and, count, desc, eq, gte, lt, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, gte, isNotNull, lt, type SQL } from "drizzle-orm";
 import type { Context } from "hono";
 import { requireOwner } from "../db/roleGuard.js";
 import { auditLogs } from "../db/schema.js";
@@ -52,6 +53,17 @@ app.get("/api/admin/audit-logs", authToken, requireOwner, async (c: Context) => 
     },
     200,
   );
+});
+
+// ユーザー一覧（/api/admin/users）は削除済みの人を返さないので、記録のほうから引く。
+// 削除された人の操作も調べられ、本人から開示を求められたときに1人分だけを出せるようにするため
+app.get("/api/admin/audit-logs/users", authToken, requireOwner, async (c) => {
+  const rows = await db
+    .selectDistinctOn([auditLogs.user_id], { id: auditLogs.user_id, name: auditLogs.user_name })
+    .from(auditLogs)
+    .where(isNotNull(auditLogs.user_id))
+    .orderBy(auditLogs.user_id, desc(auditLogs.created_at));
+  return c.json({ success: true, total: rows.length, data: rows }, 200);
 });
 
 const jstFormat = new Intl.DateTimeFormat("ja-JP", {

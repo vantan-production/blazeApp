@@ -5,14 +5,11 @@ import { UsersTag } from "@/components/admin/users/UsersPageLayout";
 import { toErrorMessage } from "@/lib/admin/api";
 import {
 	type AuditLog,
+	type AuditLogUser,
 	type AuditResultFilter,
 	auditActorLabel,
 } from "@/lib/admin/auditLogs";
-import {
-	type AdminUser,
-	formatDateTime,
-	requestAdminJson,
-} from "@/lib/admin/users";
+import { formatDateTime, requestAdminJson } from "@/lib/admin/users";
 import { API_BASE_URL } from "@/lib/apiClient";
 
 const EXPORT_DAYS = [7, 30, 365] as const;
@@ -28,7 +25,7 @@ export function AuditLogList() {
 	const userSelectId = useId();
 	const resultSelectId = useId();
 	const [logs, setLogs] = useState<AuditLog[]>([]);
-	const [users, setUsers] = useState<AdminUser[]>([]);
+	const [users, setUsers] = useState<AuditLogUser[]>([]);
 	const [userId, setUserId] = useState("");
 	const [result, setResult] = useState<AuditResultFilter>("");
 	const [page, setPage] = useState(1);
@@ -81,7 +78,7 @@ export function AuditLogList() {
 	// 絞り込みの選択肢。取れなくても一覧は見られるので、失敗しても何も出さない
 	useEffect(() => {
 		let current = true;
-		requestAdminJson<AdminUser[]>("/api/admin/users")
+		requestAdminJson<AuditLogUser[]>("/api/admin/audit-logs/users")
 			.then((res) => {
 				if (current) setUsers(res.data);
 			})

@@ -17,6 +17,9 @@ export type AuditLog = {
 	request_id: string | null;
 };
 
+/** GET /api/admin/audit-logs/users の一件（削除済みの人も含む） */
+export type AuditLogUser = { id: string; name: string };
+
 /** 結果での絞り込み（空文字はすべて） */
 export type AuditResultFilter = "" | "success" | "failure";
 

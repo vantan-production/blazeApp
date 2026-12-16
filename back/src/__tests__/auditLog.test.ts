@@ -129,7 +129,11 @@ describe("自動処理", () => {
 describe("操作ログの閲覧", () => {
   it("owner 以外は一覧もCSVも 403", async () => {
     const cookie = await registerAndLogin("Admin", `admin${D}`, undefined, "admin");
-    for (const path of ["/api/admin/audit-logs", "/api/admin/audit-logs/export"]) {
+    for (const path of [
+      "/api/admin/audit-logs",
+      "/api/admin/audit-logs/users",
+      "/api/admin/audit-logs/export",
+    ]) {
       const res = await app.request(path, { headers: { Cookie: cookie } });
       expect(res.status).toBe(403);
     }
@@ -170,6 +174,16 @@ describe("操作ログの閲覧", () => {
       headers: { Cookie: ownerCookie },
     });
     expect(bad.status).toBe(400);
+  });
+
+  it("完全に削除された人も絞り込みの選択肢に出る", async () => {
+    await registerAndLogin("Gone", `gone${D}`);
+    await testDb.delete(admin).where(eq(admin.email, `gone${D}`));
+    const res = await app.request("/api/admin/audit-logs/users", {
+      headers: { Cookie: ownerCookie },
+    });
+    const { data } = (await res.json()) as { data: Array<{ name: string }> };
+    expect(data.map((u) => u.name).sort()).toEqual(["Gone", "Owner"]);
   });
 
   it("CSV を1人分に絞り込める", async () => {

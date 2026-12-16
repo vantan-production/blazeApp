@@ -319,6 +319,30 @@ export const adminPaths: Paths = {
     },
   },
 
+  "/api/admin/audit-logs/users": {
+    get: {
+      tags: [TAG],
+      summary: "操作ログに出てくる人の一覧（owner のみ）",
+      description: "絞り込みの選択肢用。削除済みの人も含む。名前は最後の操作の時点のもの。",
+      responses: {
+        "200": jsonResponse("取得成功", {
+          total: { type: "integer" },
+          data: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                id: { type: "string", format: "uuid" },
+                name: { type: "string" },
+              },
+            },
+          },
+        }),
+        ...errors("Unauthorized", "Forbidden"),
+      },
+    },
+  },
+
   "/api/admin/audit-logs/export": {
     get: {
       tags: [TAG],

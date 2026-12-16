@@ -119,7 +119,8 @@ export default async function AdminGuidePage() {
 		<AdminPageLayout title="使い方ガイド" backHref={adminRoutes.top}>
 			<div className="-mt-4 flex w-full flex-col gap-6">
 				<p className="px-1 text-[15px] leading-[24px] text-brand-white">
-					{isOwner ? "オーナー" : "投稿担当"}の方が使える操作をご案内しています。
+					{isOwner ? "オーナー" : "投稿担当"}
+					の方が使える操作をご案内しています。
 				</p>
 				<GuideCard>
 					<h2 className="text-[22px] leading-[30px] font-bold">基本の操作</h2>

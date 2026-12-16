@@ -53,7 +53,7 @@ export const adminPaths: Paths = {
       tags: [TAG],
       summary: "ログイン",
       description:
-        "成功時に token を HttpOnly Cookie で発行する。レートリミット: 1分に5回。",
+        "成功時に token を HttpOnly Cookie で発行する。削除から30日以内のアカウントは 403（account-recover で復活可）、ただしオーナーの承認で削除されたアカウントは 410（本人は復活できない）。レートリミット: 1分に5回。",
       security: [],
       requestBody: jsonBody({
         type: "object",
@@ -71,7 +71,7 @@ export const adminPaths: Paths = {
             },
           },
         }),
-        ...errors("BadRequest", "Unauthorized", "Forbidden", "TooManyRequests"),
+        ...errors("BadRequest", "Unauthorized", "Forbidden", "Gone", "TooManyRequests"),
       },
     },
   },
@@ -123,7 +123,7 @@ export const adminPaths: Paths = {
       }),
       responses: {
         "200": messageResponse("削除成功"),
-        ...errors("BadRequest", "Unauthorized"),
+        ...errors("BadRequest", "Unauthorized", "Conflict"),
       },
     },
   },
@@ -132,7 +132,8 @@ export const adminPaths: Paths = {
     post: {
       tags: [TAG],
       summary: "削除済みアカウントの復活",
-      description: "削除から30日以内のアカウントのみ復活可能。レートリミット: 1分に3回。",
+      description:
+        "自分で削除したアカウントのみ、削除から30日以内なら復活可能。オーナーの承認（削除依頼）で削除されたアカウントは 403。レートリミット: 1分に3回。",
       security: [],
       requestBody: jsonBody({
         type: "object",
@@ -141,7 +142,7 @@ export const adminPaths: Paths = {
       }),
       responses: {
         "200": messageResponse("復活成功"),
-        ...errors("BadRequest", "Unauthorized", "TooManyRequests"),
+        ...errors("BadRequest", "Unauthorized", "Forbidden", "TooManyRequests"),
       },
     },
   },
@@ -233,6 +234,154 @@ export const adminPaths: Paths = {
       responses: {
         "200": messageResponse("リクエスト作成"),
         ...errors("BadRequest", "Unauthorized", "Forbidden", "NotFound", "Conflict"),
+      },
+    },
+  },
+
+  "/api/admin/deleted-users": {
+    get: {
+      tags: [TAG],
+      summary: "削除済みアカウントの一覧（owner のみ）",
+      description:
+        "削除から30日以内のアカウントを、削除日時の新しい順に返す。deleted_by は削除した人（自分で削除したら本人、削除依頼なら依頼した owner）。記録が無ければ null。",
+      responses: {
+        "200": jsonResponse("取得成功", {
+          total: { type: "integer" },
+          data: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                id: { type: "string", format: "uuid" },
+                name: { type: "string" },
+                email: { type: "string", format: "email" },
+                role: { type: "string", enum: ["owner", "admin", "member"] },
+                deleted_at: { type: "string", format: "date-time" },
+                deleted_by: { type: ["string", "null"], format: "uuid" },
+                deleted_by_name: { type: ["string", "null"] },
+                expires_at: { type: "string", format: "date-time" },
+              },
+            },
+          },
+        }),
+        ...errors("Unauthorized", "Forbidden"),
+      },
+    },
+  },
+
+  "/api/admin/audit-logs": {
+    get: {
+      tags: [TAG],
+      summary: "操作ログの一覧（owner のみ）",
+      description:
+        "誰が・いつ・何をしたかを新しい順に10件ずつ返す。変更を伴う操作はすべて、閲覧は個人情報とファイルのダウンロードだけを記録している。保存期間は1年。",
+      parameters: [
+        { name: "page", in: "query", schema: { type: "integer", minimum: 1, default: 1 } },
+        {
+          name: "userId",
+          in: "query",
+          description: "この人の操作だけに絞り込む",
+          schema: { type: "string", format: "uuid" },
+        },
+        {
+          name: "result",
+          in: "query",
+          description: "成功・失敗で絞り込む（省略するとすべて）",
+          schema: { type: "string", enum: ["success", "failure"] },
+        },
+      ],
+      responses: {
+        "200": jsonResponse("取得成功", {
+          data: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                id: { type: "string", format: "uuid" },
+                created_at: { type: "string", format: "date-time" },
+                user_id: { type: ["string", "null"], format: "uuid" },
+                user_name: { type: ["string", "null"], description: "操作した時点の名前" },
+                user_role: { type: ["string", "null"] },
+                action: { type: "string", description: "操作名" },
+                detail: { type: ["string", "null"], description: "対象の名前など" },
+                method: { type: "string" },
+                path: { type: "string" },
+                status: { type: "integer" },
+                ip: { type: ["string", "null"] },
+                request_id: { type: ["string", "null"] },
+              },
+            },
+          },
+          pagination: { type: "object" },
+        }),
+        ...errors("BadRequest", "Unauthorized", "Forbidden"),
+      },
+    },
+  },
+
+  "/api/admin/audit-logs/users": {
+    get: {
+      tags: [TAG],
+      summary: "操作ログに出てくる人の一覧（owner のみ）",
+      description: "絞り込みの選択肢用。削除済みの人も含む。名前は最後の操作の時点のもの。",
+      responses: {
+        "200": jsonResponse("取得成功", {
+          total: { type: "integer" },
+          data: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                id: { type: "string", format: "uuid" },
+                name: { type: "string" },
+              },
+            },
+          },
+        }),
+        ...errors("Unauthorized", "Forbidden"),
+      },
+    },
+  },
+
+  "/api/admin/audit-logs/export": {
+    get: {
+      tags: [TAG],
+      summary: "操作ログを CSV でダウンロード（owner のみ）",
+      description: "不具合の調査などで担当者に渡すためのもの。ダウンロードしたことも操作ログに残る。",
+      parameters: [
+        {
+          name: "days",
+          in: "query",
+          description: "直近何日分か",
+          schema: { type: "integer", minimum: 1, maximum: 365, default: 30 },
+        },
+        {
+          name: "userId",
+          in: "query",
+          description: "この人の操作だけに絞り込む",
+          schema: { type: "string", format: "uuid" },
+        },
+      ],
+      responses: {
+        "200": {
+          description: "CSV（UTF-8・BOM付き）",
+          content: { "text/csv": { schema: { type: "string" } } },
+        },
+        ...errors("BadRequest", "Unauthorized", "Forbidden"),
+      },
+    },
+  },
+
+  "/api/admin/users/{userId}/restore": {
+    post: {
+      tags: [TAG],
+      summary: "削除済みアカウントを元に戻す（owner のみ）",
+      description:
+        "削除から30日以内なら、誰が削除したアカウントでも元に戻せる。本人は今までのパスワードでログインし直す。",
+      parameters: [pathParam("userId", "元に戻すユーザーID")],
+      responses: {
+        "200": messageResponse("復元成功"),
+        ...errors("Unauthorized", "Forbidden", "NotFound"),
       },
     },
   },

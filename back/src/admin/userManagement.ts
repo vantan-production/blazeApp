@@ -6,6 +6,7 @@ import { Hono, z, eq } from "../index.js";
 import { isNull } from "drizzle-orm";
 import { db, admin, authToken } from "../shared/index.js";
 import { requireOwner } from "../db/roleGuard.js";
+import { setAuditDetail } from "../utils/auditLog.js";
 import { requireUuidParams } from "../utils/uuidParam.js";
 
 type Variables = { user: typeof admin.$inferSelect };
@@ -75,6 +76,8 @@ app.patch("/api/admin/users/:userId/role", authToken, requireOwner, requireUuidP
   if (!targetUser || targetUser.deleted_at) {
     return c.json({ success: false, errors: "ユーザーが見つかりません。" }, 404);
   }
+
+  setAuditDetail(c, `${targetUser.name}さん: ${targetUser.role} → ${result.data.role}`);
 
   // ownerが1人しかいない場合はdemotion禁止（チェックと更新をトランザクションで原子化）
   let demotionBlocked = false;

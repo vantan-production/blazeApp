@@ -5,6 +5,7 @@ import { db, surveys, surveyOptions } from "../shared/index.js";
 import { createSurveySchema, updateSurveySchema, toFieldErrors } from "./schemas.js";
 import { notifyMembers } from "../notification/index.js";
 import type { Context } from "hono";
+import { setAuditDetail } from "../utils/auditLog.js";
 
 /** リクエストボディをJSONとして読む（不正なら null） */
 async function readJson(c: Context): Promise<unknown | null> {
@@ -30,6 +31,7 @@ export async function createSurvey(c: Context) {
   }
 
   const { title, body: description, closes_at, allow_multiple, options } = result.data;
+  setAuditDetail(c, `「${title}」`);
 
   const created = await db.transaction(async (tx) => {
     const inserted = await tx
@@ -76,6 +78,7 @@ export async function updateSurvey(c: Context) {
   if (existing.length === 0) {
     return c.json({ success: false, errors: "アンケートが見つかりません。" }, 404);
   }
+  setAuditDetail(c, `「${existing[0]!.title}」`);
 
   const body = await readJson(c);
   if (body === null) {
@@ -140,6 +143,7 @@ export async function removeSurvey(c: Context) {
   if (existing.length === 0) {
     return c.json({ success: false, errors: "アンケートが見つかりません。" }, 404);
   }
+  setAuditDetail(c, `「${existing[0]!.title}」`);
 
   // 選択肢・回答は cascade で一緒に削除される
   await db.delete(surveys).where(eq(surveys.id, id));

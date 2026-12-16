@@ -115,6 +115,12 @@ const menuSections: MenuSection[] = [
 				icon: icon("group"),
 				ownerOnly: true,
 			},
+			{
+				label: "操作ログ",
+				href: adminRoutes.auditLogs,
+				icon: icon("paper", 16.4, 20.9),
+				ownerOnly: true,
+			},
 			{ label: "アカウント", href: menuPath.account, icon: icon("account") },
 		],
 	},

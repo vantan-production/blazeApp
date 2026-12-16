@@ -7,6 +7,7 @@ import {
   RedisStore,
   bcrypt,
   eq,
+  and,
 } from "../index.js";
 import {
   db,
@@ -17,6 +18,7 @@ import {
 } from "../shared/index.js";
 import { clientIp } from "../utils/monitoring.js";
 import { tokenCookie } from "../utils/authCookie.js";
+import { setAuditUser } from "../utils/auditLog.js";
 
 const app = new Hono();
 
@@ -39,6 +41,9 @@ const recoverLimiter =
 // タイミング攻撃対策用ダミーハッシュ
 const DUMMY_HASH =
   "$2b$10$ucIQ1FyfVwNqFMLtewRsn.NQtZluHjjNAb7sgNh/W0SOTf1lOVWnC";
+
+const DELETED_BY_OWNER_MESSAGE =
+  "このアカウントはご自身では元に戻せません。利用を再開したい場合はオーナーにご相談ください。";
 
 app.post("/api/admin/account-recover", recoverLimiter, async (c) => {
   const recoverSchema = z.object({
@@ -79,6 +84,7 @@ app.post("/api/admin/account-recover", recoverLimiter, async (c) => {
     .where(eq(admin.email, email));
 
   const user = existingUsers[0];
+  setAuditUser(c, user);
 
   // タイミング攻撃対策：常にbcrypt.compareを実行
   const isPasswordValid = await bcrypt.compare(
@@ -104,6 +110,11 @@ app.post("/api/admin/account-recover", recoverLimiter, async (c) => {
     );
   }
 
+  // オーナーの承認（削除依頼）で削除されたアカウントは、本人の操作では戻せない
+  if (user.deleted_by_owner) {
+    return c.json({ success: false, errors: DELETED_BY_OWNER_MESSAGE }, 403);
+  }
+
   // 30日超過チェック
   const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   if (user.deleted_at < thirtyDaysAgo) {
@@ -122,10 +133,15 @@ app.post("/api/admin/account-recover", recoverLimiter, async (c) => {
   const hashedToken = hashToken(rawToken);
   const tokenIssuedAt = new Date();
 
-  await db
+  // 上の確認のあとにオーナーの承認が成立していたら復活させない（更新の条件でも確かめる）
+  const restored = await db
     .update(admin)
-    .set({ deleted_at: null, token: hashedToken, token_issued_at: tokenIssuedAt })
-    .where(eq(admin.id, user.id));
+    .set({ deleted_at: null, deleted_by: null, token: hashedToken, token_issued_at: tokenIssuedAt })
+    .where(and(eq(admin.id, user.id), eq(admin.deleted_by_owner, false)))
+    .returning({ id: admin.id });
+  if (restored.length === 0) {
+    return c.json({ success: false, errors: DELETED_BY_OWNER_MESSAGE }, 403);
+  }
 
   c.header("Set-Cookie", tokenCookie(rawToken));
 

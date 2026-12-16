@@ -92,6 +92,7 @@ export { authToken, getOptionalUser } from "../db/token.js";
 export { createCrudRouter } from "../utils/crudRouter.js";
 // メール送信
 export {
+	sendInquiryAdminNotificationEmail,
 	sendInquiryAutoReplyEmail,
 	sendInquiryReplyEmail,
 	sendInvitationEmail,

@@ -44,6 +44,44 @@ describe("POST /api/gameImg", () => {
     expect(body.data.id).toBeTruthy();
   });
 
+  it("一言メッセージを保存して詳細で返す（前後の空白は除く）", async () => {
+    const cookie = await registerAndLogin("Owner", `owner-msg${D}`);
+    const fd = new FormData();
+    fd.append("image", pngFile());
+    fd.append("message", "  県大会の様子です  ");
+    const res = await app.request("/api/gameImg", {
+      method: "POST",
+      headers: { Cookie: cookie, Origin: ORIGIN },
+      body: fd,
+    });
+    expect(res.status).toBe(200);
+    const { data } = (await res.json()) as { data: { id: string } };
+
+    const detail = await app.request(`/api/gameImg/${data.id}`, { headers: { Cookie: cookie } });
+    const body = (await detail.json()) as { data: { message: string | null } };
+    expect(body.data.message).toBe("県大会の様子です");
+  });
+
+  it("メッセージなしは null で保存する", async () => {
+    const cookie = await registerAndLogin("Owner", `owner-nomsg${D}`);
+    const res = await postGameImg(cookie);
+    const { data } = (await res.json()) as { data: { message: string | null } };
+    expect(data.message).toBeNull();
+  });
+
+  it("メッセージが2000文字を超えると400", async () => {
+    const cookie = await registerAndLogin("Owner", `owner-longmsg${D}`);
+    const fd = new FormData();
+    fd.append("image", pngFile());
+    fd.append("message", "あ".repeat(2001));
+    const res = await app.request("/api/gameImg", {
+      method: "POST",
+      headers: { Cookie: cookie, Origin: ORIGIN },
+      body: fd,
+    });
+    expect(res.status).toBe(400);
+  });
+
   it("画像なしは400", async () => {
     const cookie = await registerAndLogin("Owner", `owner2${D}`);
     const res = await app.request("/api/gameImg", {

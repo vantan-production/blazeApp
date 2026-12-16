@@ -13,6 +13,7 @@ import {
   integer,
   jsonb,
   index,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { z } from "zod";
 
@@ -48,6 +49,12 @@ export const admin = pgTable("users", {
   token_issued_at: timestamp("token_issued_at").defaultNow().notNull(),
   // 削除日時（nullなら有効、セットされていれば削除済み・30日以内なら復活可能）
   deleted_at: timestamp("deleted_at"),
+  // オーナーの承認（削除依頼）で削除されたか。true なら本人は account-recover で元に戻せない
+  deleted_by_owner: boolean("deleted_by_owner").notNull().default(false),
+  // 誰が削除したか（自分で削除したら本人、削除依頼の承認なら依頼した owner）。NULL は記録なし
+  deleted_by: uuid("deleted_by").references((): AnyPgColumn => admin.id, {
+    onDelete: "set null",
+  }),
   // 権限ロール: 'owner' | 'admin' | 'member'
   // 登録時のロールは invitations.role から決まる（最初の owner のみ scripts/createOwner.ts で作成）
   role: varchar("role", { length: 10 }).notNull().default("member"),
@@ -244,6 +251,8 @@ export const game = pgTable("game", {
   ...baseFields,
   // 画像のS3パス
   img: s3Path("img"),
+  // 投稿に添える一言メッセージ（任意・VALIDATION_LIMITS.body.max 文字以内）
+  message: text("message"),
   // 公開状態: 'draft' | 'pending' | 'published'（既定）。news と同じ扱い
   status: varchar("status", { length: 10 }).notNull().default("published"),
   // 投稿した管理者のID（アカウント削除時はNULLになる）
@@ -318,6 +327,8 @@ export const notificationSettings = pgTable("notification_settings", {
     .unique(),
   notice_email: boolean("notice_email").notNull().default(true),
   survey_email: boolean("survey_email").notNull().default(true),
+  // 新しい問い合わせのメール通知（admin / owner だけが対象）
+  inquiry_email: boolean("inquiry_email").notNull().default(true),
 });
 
 // ファイルストレージテーブル
@@ -352,6 +363,26 @@ export const deletionRequests = pgTable("deletion_requests", {
   // 24時間で失効
   expires_at: timestamp("expires_at").notNull(),
 });
+
+// 操作ログ（誰が・いつ・何をしたか。utils/auditLog.ts が記録し、1年で消える）
+export const auditLogs = pgTable("audit_logs", {
+  ...baseFields,
+  // 操作した人。完全に削除されたあとも追えるよう外部キーにせず、操作した時点の名前と権限も残す
+  user_id: uuid("user_id"),
+  user_name: varchar("user_name", { length: 100 }),
+  user_role: varchar("user_role", { length: 10 }),
+  // 操作名（「お知らせを削除」など）と補足（「〇〇さん → 投稿担当」など）
+  action: varchar("action", { length: 100 }).notNull(),
+  detail: varchar("detail", { length: 300 }),
+  method: varchar("method", { length: 10 }).notNull(),
+  path: varchar("path", { length: 300 }).notNull(),
+  status: integer("status").notNull(),
+  ip: varchar("ip", { length: 64 }),
+  // CloudWatch のログと突き合わせるためのID
+  request_id: varchar("request_id", { length: 255 }),
+}, (t) => ({
+  createdAtIdx: index("audit_logs_created_at_idx").on(t.created_at),
+}));
 
 // 削除リクエストへの承認（各ownerが1件ずつ）
 export const deletionApprovals = pgTable("deletion_approvals", {

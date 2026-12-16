@@ -3,6 +3,7 @@
 import { eq } from "../index.js";
 import { db, news, images, deleteFromS3, deleteMediaFromS3 } from "../shared/index.js";
 import type { Context } from "hono";
+import { setAuditDetail } from "../utils/auditLog.js";
 import type { NewsType } from "./handlers.js";
 
 export function createRemove(type: NewsType, label: string) {
@@ -14,6 +15,7 @@ export function createRemove(type: NewsType, label: string) {
     if (existing.length === 0 || existing[0]!.type !== type) {
       return c.json({ success: false, errors: `${label}が見つかりません。` }, 404);
     }
+    setAuditDetail(c, `「${existing[0]!.title}」`);
 
     // S3からメイン画像を削除
     if (existing[0]!.img) await deleteFromS3(existing[0]!.img);

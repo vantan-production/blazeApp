@@ -26,6 +26,7 @@ import {
 } from "../shared/index.js";
 import { clientIp } from "../utils/monitoring.js";
 import { tokenCookie } from "../utils/authCookie.js";
+import { setAuditUser } from "../utils/auditLog.js";
 
 const app = new Hono();
 
@@ -187,14 +188,15 @@ app.post("/api/admin/register", registerLimiter, async (c) => {
         return;
       }
 
-      await tx.insert(admin).values({
+      const created = await tx.insert(admin).values({
         token: hashedToken,
         name,
         email,
         password: hashedPassword,
         token_issued_at,
         role,
-      });
+      }).returning();
+      setAuditUser(c, created[0]);
     });
 
     if (alreadyUsed) {

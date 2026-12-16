@@ -5,7 +5,7 @@
 // DELETE /api/admin/delete-requests/:requestId           — キャンセル
 
 import { Hono, eq, and } from "../index.js";
-import { isNull, isNotNull } from "drizzle-orm";
+import { isNull, isNotNull, sql } from "drizzle-orm";
 import { db, admin, authToken } from "../shared/index.js";
 import { deletionRequests, deletionApprovals } from "../db/schema.js";
 import { requireOwner } from "../db/roleGuard.js";
@@ -26,13 +26,15 @@ async function tryExecuteDeletion(requestId: string): Promise<boolean> {
   if (!req) return false;
   if (req.expires_at < new Date()) return false;
 
-  // 対象ユーザーが既に削除済みなら終了
+  // 対象ユーザーが完全削除済みなら終了。
+  // 承認がそろう前に本人が自分で削除していた場合は、ここで止めずに下で復活禁止の印を付ける
+  // （止めると、先に自分で削除しておけば30日以内に自分で戻せてしまう）
   const targets = await db
     .select()
     .from(admin)
     .where(eq(admin.id, req.target_user_id));
   const target = targets[0];
-  if (!target || target.deleted_at) return false;
+  if (!target) return false;
 
   // 非targetの全activeオーナーを取得
   const allUsers = await db.select().from(admin).where(isNull(admin.deleted_at));
@@ -54,7 +56,12 @@ async function tryExecuteDeletion(requestId: string): Promise<boolean> {
   // オーナーの判断で削除したので、本人が account-recover で勝手に戻せないよう印を付ける
   await db
     .update(admin)
-    .set({ token: null, deleted_at: new Date(), deleted_by_owner: true })
+    .set({
+      token: null,
+      // 既に本人が削除していたら日時は変えない（30日後の完全削除を先延ばしにしない）
+      deleted_at: sql`COALESCE(${admin.deleted_at}, ${sql.param(new Date(), admin.deleted_at)})`,
+      deleted_by_owner: true,
+    })
     .where(eq(admin.id, req.target_user_id));
 
   // リクエスト削除（cascadeでapprovalsも消える）

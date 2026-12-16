@@ -51,12 +51,10 @@ export function GameImageForm() {
 	const [submitError, setSubmitError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
 
-	// サムネイル画像が選ばれたらボタンを有効にし、押せる状態だと見て分かるようにする
-	const canSubmit = gameImageSchema.safeParse({
-		thumbnail,
-		bodyImages,
-		message,
-	}).success;
+	// サムネイル画像が選ばれたらボタンを有効にし、押せる状態だと見て分かるようにする。
+	// メッセージの文字数超過ではボタンを無効にせず、押したときに理由を表示する
+	const canSubmit =
+		gameImageSchema.shape.thumbnail.safeParse(thumbnail).success;
 
 	const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
 		event.preventDefault();

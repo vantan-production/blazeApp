@@ -123,7 +123,7 @@ export const adminPaths: Paths = {
       }),
       responses: {
         "200": messageResponse("削除成功"),
-        ...errors("BadRequest", "Unauthorized"),
+        ...errors("BadRequest", "Unauthorized", "Conflict"),
       },
     },
   },

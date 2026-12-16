@@ -7,6 +7,7 @@ import {
   RedisStore,
   bcrypt,
   eq,
+  and,
 } from "../index.js";
 import {
   db,
@@ -39,6 +40,9 @@ const recoverLimiter =
 // タイミング攻撃対策用ダミーハッシュ
 const DUMMY_HASH =
   "$2b$10$ucIQ1FyfVwNqFMLtewRsn.NQtZluHjjNAb7sgNh/W0SOTf1lOVWnC";
+
+const DELETED_BY_OWNER_MESSAGE =
+  "このアカウントはオーナーによって削除されたため、ご自身では元に戻せません。オーナーにご相談ください。";
 
 app.post("/api/admin/account-recover", recoverLimiter, async (c) => {
   const recoverSchema = z.object({
@@ -106,14 +110,7 @@ app.post("/api/admin/account-recover", recoverLimiter, async (c) => {
 
   // オーナーの承認（削除依頼）で削除されたアカウントは、本人の操作では戻せない
   if (user.deleted_by_owner) {
-    return c.json(
-      {
-        success: false,
-        errors:
-          "このアカウントはオーナーによって削除されたため、ご自身では元に戻せません。オーナーにご相談ください。",
-      },
-      403,
-    );
+    return c.json({ success: false, errors: DELETED_BY_OWNER_MESSAGE }, 403);
   }
 
   // 30日超過チェック
@@ -134,10 +131,15 @@ app.post("/api/admin/account-recover", recoverLimiter, async (c) => {
   const hashedToken = hashToken(rawToken);
   const tokenIssuedAt = new Date();
 
-  await db
+  // 上の確認のあとにオーナーの承認が成立していたら復活させない（更新の条件でも確かめる）
+  const restored = await db
     .update(admin)
     .set({ deleted_at: null, token: hashedToken, token_issued_at: tokenIssuedAt })
-    .where(eq(admin.id, user.id));
+    .where(and(eq(admin.id, user.id), eq(admin.deleted_by_owner, false)))
+    .returning({ id: admin.id });
+  if (restored.length === 0) {
+    return c.json({ success: false, errors: DELETED_BY_OWNER_MESSAGE }, 403);
+  }
 
   c.header("Set-Cookie", tokenCookie(rawToken));
 

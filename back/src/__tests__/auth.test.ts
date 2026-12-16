@@ -348,6 +348,46 @@ describe("POST /api/admin/account-recover", () => {
     expect(loginRes.status).toBe(410);
   });
 
+  it("承認がそろう前に自分で削除しても、オーナー全員が承認すれば本人は復活できない（403）", async () => {
+    const ownerCookie = await registerTwoOwners(`req-owner${D}`, `appr-owner${D}`);
+    const targetCookie = await registerAndLogin("Target", `pre-del${D}`, undefined, "member");
+    const targetId = (await getUsers(ownerCookie)).find((u) => u.email === `pre-del${D}`)?.id;
+    if (!targetId) throw new Error("削除対象のユーザーが見つかりません");
+
+    // オーナーが2人いるので、依頼した時点ではまだ削除されない
+    const reqRes = await app.request(`/api/admin/users/${targetId}/delete-request`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: ownerCookie },
+    });
+    expect(reqRes.status).toBe(200);
+    const { data } = (await reqRes.json()) as { data: { request_id: string } };
+
+    // 承認がそろう前に、対象の本人が自分で削除する
+    const selfRes = await app.request("/api/admin/account-delete", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json", Cookie: targetCookie },
+      body: JSON.stringify({ password: "Test@Password1!" }),
+    });
+    expect(selfRes.status).toBe(200);
+
+    const approverCookie = extractCookie(
+      (await login(`appr-owner${D}`, "Test@Password1!")).headers.get("set-cookie") ?? "",
+    );
+    const approveRes = await app.request(`/api/admin/delete-requests/${data.request_id}/approve`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: approverCookie },
+    });
+    expect(approveRes.status).toBe(200);
+
+    const recoverRes = await app.request("/api/admin/account-recover", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: `pre-del${D}`, password: "Test@Password1!" }),
+    });
+    expect(recoverRes.status).toBe(403);
+    expect(recoverRes.headers.get("set-cookie")).toBeNull();
+  });
+
   it("自分で削除したアカウントはログイン時に 403（復活の案内）", async () => {
     const cookie = await registerTwoOwners(`self-del${D}`, `self-del-co${D}`);
     await app.request("/api/admin/account-delete", {

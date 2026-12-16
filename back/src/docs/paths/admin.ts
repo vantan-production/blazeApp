@@ -269,6 +269,109 @@ export const adminPaths: Paths = {
     },
   },
 
+  "/api/admin/audit-logs": {
+    get: {
+      tags: [TAG],
+      summary: "操作ログの一覧（owner のみ）",
+      description:
+        "誰が・いつ・何をしたかを新しい順に10件ずつ返す。変更を伴う操作はすべて、閲覧は個人情報とファイルのダウンロードだけを記録している。保存期間は1年。",
+      parameters: [
+        { name: "page", in: "query", schema: { type: "integer", minimum: 1, default: 1 } },
+        {
+          name: "userId",
+          in: "query",
+          description: "この人の操作だけに絞り込む",
+          schema: { type: "string", format: "uuid" },
+        },
+        {
+          name: "result",
+          in: "query",
+          description: "成功・失敗で絞り込む（省略するとすべて）",
+          schema: { type: "string", enum: ["success", "failure"] },
+        },
+      ],
+      responses: {
+        "200": jsonResponse("取得成功", {
+          data: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                id: { type: "string", format: "uuid" },
+                created_at: { type: "string", format: "date-time" },
+                user_id: { type: ["string", "null"], format: "uuid" },
+                user_name: { type: ["string", "null"], description: "操作した時点の名前" },
+                user_role: { type: ["string", "null"] },
+                action: { type: "string", description: "操作名" },
+                detail: { type: ["string", "null"], description: "対象の名前など" },
+                method: { type: "string" },
+                path: { type: "string" },
+                status: { type: "integer" },
+                ip: { type: ["string", "null"] },
+                request_id: { type: ["string", "null"] },
+              },
+            },
+          },
+          pagination: { type: "object" },
+        }),
+        ...errors("BadRequest", "Unauthorized", "Forbidden"),
+      },
+    },
+  },
+
+  "/api/admin/audit-logs/users": {
+    get: {
+      tags: [TAG],
+      summary: "操作ログに出てくる人の一覧（owner のみ）",
+      description: "絞り込みの選択肢用。削除済みの人も含む。名前は最後の操作の時点のもの。",
+      responses: {
+        "200": jsonResponse("取得成功", {
+          total: { type: "integer" },
+          data: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                id: { type: "string", format: "uuid" },
+                name: { type: "string" },
+              },
+            },
+          },
+        }),
+        ...errors("Unauthorized", "Forbidden"),
+      },
+    },
+  },
+
+  "/api/admin/audit-logs/export": {
+    get: {
+      tags: [TAG],
+      summary: "操作ログを CSV でダウンロード（owner のみ）",
+      description: "不具合の調査などで担当者に渡すためのもの。ダウンロードしたことも操作ログに残る。",
+      parameters: [
+        {
+          name: "days",
+          in: "query",
+          description: "直近何日分か",
+          schema: { type: "integer", minimum: 1, maximum: 365, default: 30 },
+        },
+        {
+          name: "userId",
+          in: "query",
+          description: "この人の操作だけに絞り込む",
+          schema: { type: "string", format: "uuid" },
+        },
+      ],
+      responses: {
+        "200": {
+          description: "CSV（UTF-8・BOM付き）",
+          content: { "text/csv": { schema: { type: "string" } } },
+        },
+        ...errors("BadRequest", "Unauthorized", "Forbidden"),
+      },
+    },
+  },
+
   "/api/admin/users/{userId}/restore": {
     post: {
       tags: [TAG],

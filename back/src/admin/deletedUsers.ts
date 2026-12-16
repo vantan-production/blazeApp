@@ -11,6 +11,7 @@ import { requireOwner } from "../db/roleGuard.js";
 import { deletionRequests } from "../db/schema.js";
 import { Hono } from "../index.js";
 import { admin, authToken, db } from "../shared/index.js";
+import { setAuditDetail } from "../utils/auditLog.js";
 import { requireUuidParams } from "../utils/uuidParam.js";
 
 const app = new Hono();
@@ -82,6 +83,7 @@ app.post(
       );
     }
 
+    setAuditDetail(c, `${restored.name}さん`);
     return c.json(
       {
         success: true,

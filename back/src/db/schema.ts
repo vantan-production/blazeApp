@@ -364,6 +364,26 @@ export const deletionRequests = pgTable("deletion_requests", {
   expires_at: timestamp("expires_at").notNull(),
 });
 
+// 操作ログ（誰が・いつ・何をしたか。utils/auditLog.ts が記録し、1年で消える）
+export const auditLogs = pgTable("audit_logs", {
+  ...baseFields,
+  // 操作した人。完全に削除されたあとも追えるよう外部キーにせず、操作した時点の名前と権限も残す
+  user_id: uuid("user_id"),
+  user_name: varchar("user_name", { length: 100 }),
+  user_role: varchar("user_role", { length: 10 }),
+  // 操作名（「お知らせを削除」など）と補足（「〇〇さん → 投稿担当」など）
+  action: varchar("action", { length: 100 }).notNull(),
+  detail: varchar("detail", { length: 300 }),
+  method: varchar("method", { length: 10 }).notNull(),
+  path: varchar("path", { length: 300 }).notNull(),
+  status: integer("status").notNull(),
+  ip: varchar("ip", { length: 64 }),
+  // CloudWatch のログと突き合わせるためのID
+  request_id: varchar("request_id", { length: 255 }),
+}, (t) => ({
+  createdAtIdx: index("audit_logs_created_at_idx").on(t.created_at),
+}));
+
 // 削除リクエストへの承認（各ownerが1件ずつ）
 export const deletionApprovals = pgTable("deletion_approvals", {
   ...baseFields,

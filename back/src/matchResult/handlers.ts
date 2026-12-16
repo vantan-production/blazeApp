@@ -3,6 +3,7 @@
 import { getTableColumns } from "drizzle-orm";
 import { count } from "drizzle-orm";
 import type { Context } from "hono";
+import { setAuditDetail } from "../utils/auditLog.js";
 import { desc, eq, z } from "../index.js";
 import { admin, buildPagination, db, matchResults, parsePage } from "../shared/index.js";
 import {
@@ -181,8 +182,9 @@ export async function remove(c: Context) {
   const deleted = await db
     .delete(matchResults)
     .where(eq(matchResults.id, parsed.data))
-    .returning({ id: matchResults.id });
-  if (deleted.length === 0) return c.json({ success: false, errors: NOT_FOUND }, 404);
+    .returning({ name: matchResults.tournament_name, playedOn: matchResults.played_on });
+  if (!deleted[0]) return c.json({ success: false, errors: NOT_FOUND }, 404);
+  setAuditDetail(c, `「${deleted[0].name}」（${deleted[0].playedOn}）`);
 
   return c.json({ success: true, message: "試合結果を削除しました。" }, 200);
 }

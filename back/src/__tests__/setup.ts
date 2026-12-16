@@ -32,6 +32,7 @@ export async function cleanDb() {
   // DBクリーンアップ
   await testPool.query(`
     TRUNCATE TABLE
+      audit_logs,
       invitations,
       news_reads,
       notification_settings,

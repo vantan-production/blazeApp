@@ -4,16 +4,27 @@
 // POST   /api/admin/delete-requests/:requestId/approve   — 承認
 // DELETE /api/admin/delete-requests/:requestId           — キャンセル
 
+import type { Context } from "hono";
 import { Hono, eq, and } from "../index.js";
 import { isNull, isNotNull, sql } from "drizzle-orm";
 import { db, admin, authToken } from "../shared/index.js";
 import { deletionRequests, deletionApprovals } from "../db/schema.js";
 import { requireOwner } from "../db/roleGuard.js";
+import { setAuditDetail } from "../utils/auditLog.js";
 import { requireUuidParams } from "../utils/uuidParam.js";
 
 type Variables = { user: typeof admin.$inferSelect };
 
 const app = new Hono<{ Variables: Variables }>();
+
+// 依頼の対象になっている人の名前を操作ログに残す（依頼は承認・取り消しで消えるので、あとからは辿れない）
+async function auditTarget(c: Context, targetUserId: string, suffix = ""): Promise<void> {
+  const rows = await db
+    .select({ name: admin.name })
+    .from(admin)
+    .where(eq(admin.id, targetUserId));
+  if (rows[0]) setAuditDetail(c, `${rows[0].name}さん${suffix}`);
+}
 
 // 全ownerが承認済みか確認し、済みなら対象ユーザーをソフトデリートして実行
 async function tryExecuteDeletion(requestId: string): Promise<boolean> {
@@ -109,6 +120,8 @@ app.post("/api/admin/users/:userId/delete-request", authToken, requireOwner, req
     return c.json({ success: false, errors: "ユーザーが見つかりません。" }, 404);
   }
 
+  setAuditDetail(c, `${targets[0].name}さん`);
+
   // ownerはdelete-requestの対象にできない（自己削除や専用フローを使用すること）
   if (targets[0].role === "owner") {
     return c.json(
@@ -150,6 +163,7 @@ app.post("/api/admin/users/:userId/delete-request", authToken, requireOwner, req
   // 他にownerがいなければ即実行
   const executed = await tryExecuteDeletion(newReqId);
   if (executed) {
+    setAuditDetail(c, `${targets[0].name}さん（アカウントを削除）`);
     return c.json(
       { success: true, message: "他にownerがいないためアカウントを削除しました。" },
       200,
@@ -195,6 +209,7 @@ app.post("/api/admin/delete-requests/:requestId/approve", authToken, requireOwne
   if (!req) {
     return c.json({ success: false, errors: "削除リクエストが見つかりません。" }, 404);
   }
+  await auditTarget(c, req.target_user_id);
   if (req.expires_at < new Date()) {
     return c.json({ success: false, errors: "削除リクエストの有効期限が切れています。" }, 410);
   }
@@ -219,6 +234,7 @@ app.post("/api/admin/delete-requests/:requestId/approve", authToken, requireOwne
 
   const executed = await tryExecuteDeletion(requestId);
   if (executed) {
+    await auditTarget(c, req.target_user_id, "（全員の承認がそろいアカウントを削除）");
     return c.json(
       { success: true, message: "全ownerが承認したためアカウントを削除しました。" },
       200,
@@ -245,6 +261,8 @@ app.delete("/api/admin/delete-requests/:requestId", authToken, requireOwner, req
   if (!reqs[0]) {
     return c.json({ success: false, errors: "削除リクエストが見つかりません。" }, 404);
   }
+
+  await auditTarget(c, reqs[0].target_user_id);
 
   await db
     .delete(deletionRequests)

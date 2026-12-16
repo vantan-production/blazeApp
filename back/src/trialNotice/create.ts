@@ -15,6 +15,7 @@
 import { createHash } from "node:crypto";
 import { inArray } from "drizzle-orm";
 import type { Context } from "hono";
+import { setAuditDetail } from "../utils/auditLog.js";
 import { asc, z } from "../index.js";
 import {
   bodySchema,
@@ -152,6 +153,7 @@ export async function create(c: Context) {
   }
 
   const { title, body, application_ids: applicationIds } = result.data;
+  setAuditDetail(c, `「${title}」${applicationIds.length}件の申し込み宛て`);
 
   const applications: Recipient[] = await db
     .select({

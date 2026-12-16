@@ -50,6 +50,7 @@ export const AUDIT_ACTIONS: Record<string, string> = {
   "POST /api/inquiry/:id/reply": "問い合わせに返信",
   "POST /api/inquiry/:id/reply/:reply_id/mail": "問い合わせの返信メールを再送",
   "DELETE /api/inquiry/:id/reply/:reply_id": "問い合わせの返信を削除",
+  "POST /api/developer-contact": "開発担当に質問を送信",
   "POST /api/trial-application": "体験を申し込み",
   "GET /api/trial-application": "体験申し込み一覧を閲覧",
   "GET /api/trial-application/:id": "体験申し込みを閲覧",

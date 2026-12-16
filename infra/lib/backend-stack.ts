@@ -161,6 +161,12 @@ export class BackendStack extends cdk.Stack {
       );
     }
 
+    // 開発担当への質問（back/src/developerContact）の宛先（カンマ区切りで複数可）。
+    // 未指定なら監視アラートと同じ宛先に送る。alertEmail にオーナーなど開発担当以外が入っていると
+    // その人にも質問が届くので、その場合はこちらに開発担当だけを設定する
+    const developerContactEmail =
+      (this.node.tryGetContext("developerContactEmail") as string | undefined) || alertEmail;
+
     // この VPC 内に RDS を作るか（docs/backup-design.md 9-1・9-2）。
     // 作ると DB はインターネットから到達できず、ECS タスクと pg_dump タスクの SG からだけ繋がる
     const manageDatabase = this.node.tryGetContext("manageDatabase") === "true";
@@ -259,6 +265,7 @@ export class BackendStack extends cdk.Stack {
             ...(cookieDomain ? { COOKIE_DOMAIN: cookieDomain } : {}),
             MAIL_FROM: mailFrom,
             TRIAL_NOTIFICATION_EMAIL: trialNotificationEmail,
+            DEVELOPER_CONTACT_EMAIL: developerContactEmail,
             ...(storageBucketName ? { AWS_S3_BUCKET: storageBucketName } : {}),
           },
           secrets: Object.fromEntries(

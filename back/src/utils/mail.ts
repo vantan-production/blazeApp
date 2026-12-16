@@ -20,6 +20,8 @@ export interface MailMessage {
   // 宛先を互いに見せたくない一斉送信で使う。to には差出人だけを入れ、
   // 実際の受信者は全員こちらに入れる（Resend は bcc をそのまま受け付ける）
   bcc?: string[];
+  // 受信者が「返信」を押したときの宛先（省略時は from）
+  replyTo?: string;
   subject: string;
   html: string;
   // 添付ファイル（問い合わせへの返信で、管理者が添付した画像・ファイルを届けるのに使う）
@@ -51,7 +53,15 @@ function frontendUrl(): string {
 
 // 体験申し込みの通知先（カンマ区切りで複数指定可）
 export function trialNotificationEmails(): string[] {
-  const raw = process.env.TRIAL_NOTIFICATION_EMAIL;
+  return parseEmails(process.env.TRIAL_NOTIFICATION_EMAIL);
+}
+
+// 開発担当への質問の宛先（カンマ区切りで複数指定可）
+export function developerContactEmails(): string[] {
+  return parseEmails(process.env.DEVELOPER_CONTACT_EMAIL);
+}
+
+function parseEmails(raw: string | undefined): string[] {
   if (!raw) return [];
   return raw
     .split(",")
@@ -582,4 +592,44 @@ export async function sendInquiryReplyEmail(
     "問い合わせへの返信メール",
     options,
   );
+}
+
+// ---------------------------------------------------------------------------
+// 開発担当への質問
+// ---------------------------------------------------------------------------
+
+/** 開発担当への質問メールに使う入力データ */
+export interface DeveloperContactMailData {
+  name: string;
+  email: string;
+  role: "owner" | "admin" | "member";
+  body: string;
+}
+
+const ROLE_LABELS = { owner: "オーナー", admin: "投稿担当", member: "関係者" } as const;
+
+/**
+ * ログイン中の人から開発担当への質問メールを組み立てる。
+ * 返信すると質問した人に届くよう replyTo を入れる。
+ * DEVELOPER_CONTACT_EMAIL が未設定なら宛先が無いので null を返す
+ */
+export function buildDeveloperContactEmail(data: DeveloperContactMailData): MailMessage | null {
+  const to = developerContactEmails();
+  if (to.length === 0) return null;
+
+  return {
+    from: mailFrom(),
+    to,
+    replyTo: data.email,
+    subject: "【西尾ブレイズ】開発担当への質問が届きました",
+    html: `
+      <p>サイトの利用者から質問が届きました。このメールに返信すると、質問した人に届きます。</p>
+      <ul>
+        <li>名前: ${escapeHtml(data.name)}（${ROLE_LABELS[data.role]}）</li>
+        <li>メールアドレス: ${escapeHtml(data.email)}</li>
+      </ul>
+      <hr />
+      <p>${escapeHtml(data.body).replace(/\n/g, "<br />")}</p>
+    `,
+  };
 }

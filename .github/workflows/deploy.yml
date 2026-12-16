@@ -127,6 +127,7 @@ jobs:
       # - alertEmail は監視アラートの通知先（カンマ区切りで複数可）。prod では必須。
       #   初回デプロイ後、各アドレスに届く SNS の確認メールを承認するまで通知は始まらない。
       # - trialNotificationEmail は任意。未設定でも通るが体験申し込みの管理者通知が送られない。
+      # - developerContactEmail（DEVELOPER_CONTACT_EMAIL）は開発担当への質問の宛先。任意で、未設定なら alertEmail と同じ宛先に送る。
       # - 以下は任意で、設定したものだけ有効になる（手順は docs/infra-hardening.md）。
       #   COOKIE_DOMAIN（front と API が別ホストのときのログイン Cookie の共有先）、
       #   CERTIFICATE_ARN / API_DOMAIN_NAME（HTTPS）、HOSTED_ZONE_ID / HOSTED_ZONE_NAME（Route 53 のレコード）、
@@ -156,6 +157,7 @@ jobs:
             --context "mailFrom=$(var MAIL_FROM)" \
             --context "trialNotificationEmail=$(var TRIAL_NOTIFICATION_EMAIL)" \
             --context "alertEmail=$(var ALERT_EMAIL)" \
+            --context "developerContactEmail=$(var DEVELOPER_CONTACT_EMAIL)" \
             --context "certificateArn=$(var CERTIFICATE_ARN)" \
             --context "apiDomainName=$(var API_DOMAIN_NAME)" \
             --context "cookieDomain=$(var COOKIE_DOMAIN)" \

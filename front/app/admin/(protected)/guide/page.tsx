@@ -1,4 +1,5 @@
 import { AdminPageLayout } from "@/components/admin/AdminPageLayout";
+import { ContactLinks } from "@/components/admin/guide/ContactLinks";
 import {
 	GuideCard,
 	GuideFaq,
@@ -101,7 +102,7 @@ const adminFaqs = [
 const lastFaqs = [
 	{
 		q: "それでも解決しない",
-		a: "画面のスクリーンショットを撮って担当者に見せると、状況が伝わりやすくなります。",
+		a: "このページの下にある「開発担当に質問する」から送ってください。どの画面で何をしたときに困ったかを書くと、状況が伝わりやすくなります。",
 	},
 ];
 
@@ -167,6 +168,7 @@ export default async function AdminGuidePage() {
 				</section>
 
 				<GuideFaq title="困ったときは" items={items} />
+				<ContactLinks developerContactHref={adminRoutes.developerContact} />
 
 				<div className="flex flex-col gap-3 pt-2">
 					<p className="text-center text-[16px] leading-[24px] text-brand-white">

@@ -6,6 +6,8 @@ export const routes = {
 	activities: "/activities",
 	// 活動内容ページの「主な活動場所」パネル
 	access: "/activities#access",
+	// 活動内容ページの「お問い合わせ」フォーム
+	inquiry: "/activities#inquiry",
 	results: "/results",
 	// 実績・試合結果ページの各「もっと見る」の遷移先（一覧ページ）
 	resultsMatches: "/results/matches",

@@ -1,9 +1,11 @@
+import { ContactLinks } from "@/components/admin/guide/ContactLinks";
 import { GuideFaq, GuideTopicCard } from "@/components/admin/guide/GuideParts";
 import {
 	memberGuideFaqs,
 	memberGuideTopics,
 } from "@/components/members/guide/memberGuideData";
 import { MembersPageLayout } from "@/components/members/MembersPageLayout";
+import { memberRoutes } from "@/lib/members/routes";
 
 export const metadata = {
 	title: "使い方ガイド | 西尾ブレイズ 関係者ページ",
@@ -21,6 +23,7 @@ export default function MembersGuidePage() {
 					<GuideTopicCard key={topic.id} topic={topic} />
 				))}
 				<GuideFaq title="困ったときは" items={memberGuideFaqs} />
+				<ContactLinks developerContactHref={memberRoutes.developerContact} />
 			</div>
 		</MembersPageLayout>
 	);

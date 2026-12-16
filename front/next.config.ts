@@ -12,6 +12,10 @@ const nextConfig: NextConfig = {
 	turbopack: {
 		root: path.join(__dirname),
 	},
+	// 開発サーバーを localhost 以外のホスト名（Tailscale 経由のスマホ確認など）で開くときに許可するホスト。
+	// カンマ区切りで ALLOWED_DEV_ORIGINS に渡す。開発時のみ有効で、本番ビルドには影響しない
+	allowedDevOrigins:
+		process.env.ALLOWED_DEV_ORIGINS?.split(",").filter(Boolean),
 	images: {
 		// backが返す画像はS3の署名付きURL（https://<bucket>.s3.ap-northeast-1.amazonaws.com/...?X-Amz-...）。
 		// next/image で最適化するにはホストを許可する必要がある。

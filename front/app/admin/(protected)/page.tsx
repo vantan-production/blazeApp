@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { GuideBanner } from "@/components/admin/guide/GuideBanner";
 import {
 	AdminMenuCard,
 	type AdminMenuIcon,
@@ -144,6 +145,9 @@ export default async function AdminTopPage() {
 			<h1 className="text-[36px] leading-[22px] tracking-[1.5px] text-brand-white">
 				管理者ページ
 			</h1>
+			<div className="-mt-6 w-full">
+				<GuideBanner />
+			</div>
 			<nav aria-label="管理メニュー" className="flex w-full flex-col gap-8">
 				{menuSections.map((section) => {
 					const items = section.items.filter(

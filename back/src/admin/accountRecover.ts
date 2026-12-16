@@ -42,7 +42,7 @@ const DUMMY_HASH =
   "$2b$10$ucIQ1FyfVwNqFMLtewRsn.NQtZluHjjNAb7sgNh/W0SOTf1lOVWnC";
 
 const DELETED_BY_OWNER_MESSAGE =
-  "このアカウントはオーナーによって削除されたため、ご自身では元に戻せません。オーナーにご相談ください。";
+  "このアカウントはご自身では元に戻せません。利用を再開したい場合はオーナーにご相談ください。";
 
 app.post("/api/admin/account-recover", recoverLimiter, async (c) => {
   const recoverSchema = z.object({
@@ -134,7 +134,7 @@ app.post("/api/admin/account-recover", recoverLimiter, async (c) => {
   // 上の確認のあとにオーナーの承認が成立していたら復活させない（更新の条件でも確かめる）
   const restored = await db
     .update(admin)
-    .set({ deleted_at: null, token: hashedToken, token_issued_at: tokenIssuedAt })
+    .set({ deleted_at: null, deleted_by: null, token: hashedToken, token_issued_at: tokenIssuedAt })
     .where(and(eq(admin.id, user.id), eq(admin.deleted_by_owner, false)))
     .returning({ id: admin.id });
   if (restored.length === 0) {

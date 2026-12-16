@@ -13,6 +13,7 @@ import {
   integer,
   jsonb,
   index,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { z } from "zod";
 
@@ -50,6 +51,10 @@ export const admin = pgTable("users", {
   deleted_at: timestamp("deleted_at"),
   // オーナーの承認（削除依頼）で削除されたか。true なら本人は account-recover で元に戻せない
   deleted_by_owner: boolean("deleted_by_owner").notNull().default(false),
+  // 誰が削除したか（自分で削除したら本人、削除依頼の承認なら依頼した owner）。NULL は記録なし
+  deleted_by: uuid("deleted_by").references((): AnyPgColumn => admin.id, {
+    onDelete: "set null",
+  }),
   // 権限ロール: 'owner' | 'admin' | 'member'
   // 登録時のロールは invitations.role から決まる（最初の owner のみ scripts/createOwner.ts で作成）
   role: varchar("role", { length: 10 }).notNull().default("member"),

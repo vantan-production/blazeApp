@@ -238,6 +238,51 @@ export const adminPaths: Paths = {
     },
   },
 
+  "/api/admin/deleted-users": {
+    get: {
+      tags: [TAG],
+      summary: "削除済みアカウントの一覧（owner のみ）",
+      description:
+        "削除から30日以内のアカウントを、削除日時の新しい順に返す。deleted_by は削除した人（自分で削除したら本人、削除依頼なら依頼した owner）。記録が無ければ null。",
+      responses: {
+        "200": jsonResponse("取得成功", {
+          total: { type: "integer" },
+          data: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                id: { type: "string", format: "uuid" },
+                name: { type: "string" },
+                email: { type: "string", format: "email" },
+                role: { type: "string", enum: ["owner", "admin", "member"] },
+                deleted_at: { type: "string", format: "date-time" },
+                deleted_by: { type: ["string", "null"], format: "uuid" },
+                deleted_by_name: { type: ["string", "null"] },
+                expires_at: { type: "string", format: "date-time" },
+              },
+            },
+          },
+        }),
+        ...errors("Unauthorized", "Forbidden"),
+      },
+    },
+  },
+
+  "/api/admin/users/{userId}/restore": {
+    post: {
+      tags: [TAG],
+      summary: "削除済みアカウントを元に戻す（owner のみ）",
+      description:
+        "削除から30日以内なら、誰が削除したアカウントでも元に戻せる。本人は今までのパスワードでログインし直す。",
+      parameters: [pathParam("userId", "元に戻すユーザーID")],
+      responses: {
+        "200": messageResponse("復元成功"),
+        ...errors("Unauthorized", "Forbidden", "NotFound"),
+      },
+    },
+  },
+
   "/api/admin/delete-requests": {
     get: {
       tags: [TAG],

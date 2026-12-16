@@ -71,7 +71,7 @@ app.delete("/api/admin/account-delete", authToken, async (c) => {
   // 処理中にオーナーの承認で先に削除されていたら更新しない（復活禁止の印 deleted_by_owner を消さないため）
   const deleted = await db
     .update(admin)
-    .set({ token: null, deleted_at: new Date(), deleted_by_owner: false })
+    .set({ token: null, deleted_at: new Date(), deleted_by_owner: false, deleted_by: user.id })
     .where(and(eq(admin.id, user.id), isNull(admin.deleted_at)))
     .returning({ id: admin.id });
   if (deleted.length === 0) {

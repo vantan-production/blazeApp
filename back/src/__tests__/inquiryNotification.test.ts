@@ -52,7 +52,9 @@ describe("問い合わせの管理者通知", () => {
     expect([...(mail?.bcc ?? [])].sort()).toEqual([`admin${D}`, `owner${D}`].sort());
     // 本文には管理画面の詳細ページへのリンクを入れ、問い合わせ内容そのものは載せない
     expect(mail?.html).toContain(`/admin/inquiry/${data.id}`);
-    expect(mail?.html).not.toContain("練習日を教えてください。");
+    for (const personal of ["佐藤 次郎", "入団について", "練習日を教えてください。"]) {
+      expect(mail?.html).not.toContain(personal);
+    }
   });
 
   it("通知をオフにした人には届かない", async () => {

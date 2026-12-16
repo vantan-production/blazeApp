@@ -420,15 +420,13 @@ export function buildInquiryAutoReplyEmail(data: InquiryAutoReplyMailData): Mail
 /** 管理者への新着問い合わせ通知に使う入力データ */
 export interface InquiryAdminNotificationData {
   id: string;
-  name: string;
-  title: string;
 }
 
 /**
  * 新しい問い合わせを管理者（admin / owner）に知らせるメールを組み立てる
  *
  * お知らせ通知と同じ理由で、宛先は to ではなく bcc に入れる。
- * 本文（問い合わせ内容）はメールに載せず、管理画面へのリンクだけを送る（個人情報をメールに残さないため）。
+ * 名前・件名・問い合わせ内容はメールに載せず、管理画面へのリンクだけを送る（個人情報をメールに残さないため）。
  * @param to - 通知先（複数可。bcc に入るので互いには見えない）
  */
 export function buildInquiryAdminNotificationEmail(
@@ -444,10 +442,6 @@ export function buildInquiryAdminNotificationEmail(
     subject: "【西尾ブレイズ】新しい問い合わせが届きました",
     html: `
       <p>ホームページから新しい問い合わせが届きました。</p>
-      <ul>
-        <li>お名前: ${escapeHtml(data.name)}</li>
-        <li>件名: ${escapeHtml(data.title)}</li>
-      </ul>
       <p>内容の確認と返信は、管理画面から行ってください。</p>
       <p><a href="${detailUrl}">${detailUrl}</a></p>
       <p>通知が不要な場合は、管理画面の「アカウント」の通知設定から停止できます。</p>

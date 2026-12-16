@@ -129,6 +129,16 @@ app.post("/api/admin/invitations", authToken, requireOwner, async (c) => {
 
   // 既に登録済みのアドレスは招待できない（削除済みアカウントは復活の対象なので除外しない）
   const existingUsers = await db.select().from(admin).where(eq(admin.email, email));
+  if (existingUsers[0]?.deleted_at) {
+    return c.json(
+      {
+        success: false,
+        errors:
+          "このメールアドレスは削除済みのアカウントで使われています。「ユーザー管理」の「削除済み」から元に戻してください。",
+      },
+      409,
+    );
+  }
   if (existingUsers.length > 0) {
     return c.json(
       { success: false, errors: "このメールアドレスは既に登録されています。" },

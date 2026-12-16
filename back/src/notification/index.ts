@@ -190,11 +190,7 @@ export function notifyMembers(
  *
  * notifyMembers と同じく問い合わせ処理からは待たずに呼ぶ。通知に失敗しても問い合わせ自体は成功させる。
  */
-export function notifyStaffOfInquiry(data: {
-  id: string;
-  name: string;
-  title: string;
-}): void {
+export function notifyStaffOfInquiry(data: { id: string }): void {
   void (async () => {
     try {
       const recipients = await recipientsFor("inquiry");

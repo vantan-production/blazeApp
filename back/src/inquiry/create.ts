@@ -77,7 +77,7 @@ export const create = async (c: Context) => {
 
   // 管理者への新着通知（待たずに送る。失敗しても問い合わせ自体は成功扱い）
   if (inserted[0]) {
-    notifyStaffOfInquiry({ id: inserted[0].id, name, title });
+    notifyStaffOfInquiry({ id: inserted[0].id });
   }
 
   return c.json({ success: true, message: "問い合わせを送信しました。", data: inserted[0] }, 200);

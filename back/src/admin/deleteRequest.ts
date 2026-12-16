@@ -61,6 +61,7 @@ async function tryExecuteDeletion(requestId: string): Promise<boolean> {
       // 既に本人が削除していたら日時は変えない（30日後の完全削除を先延ばしにしない）
       deleted_at: sql`COALESCE(${admin.deleted_at}, ${sql.param(new Date(), admin.deleted_at)})`,
       deleted_by_owner: true,
+      deleted_by: req.requested_by,
     })
     .where(eq(admin.id, req.target_user_id));
 

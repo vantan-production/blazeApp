@@ -14,7 +14,10 @@ type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const { id } = await params;
-	const topic = guideGroups.flatMap((g) => g.topics).find((t) => t.id === id);
+	const topic = guideGroups
+		.flatMap((g) => g.topics)
+		// オーナー専用の項目名を、開けない人のタブに出さない
+		.find((t) => t.id === id && !t.ownerOnly);
 	return {
 		title: `${topic?.title ?? "詳しい説明"} | 西尾ブレイズ 管理画面`,
 	};

@@ -11,7 +11,7 @@ export const metadata = {
 
 /** 管理画面の使い方（詳しい版）の目次。項目を選ぶと、その項目だけのページへ移動する */
 export default async function AdminGuideDetailsPage() {
-	// オーナー専用の画面（ユーザー管理）の説明は、オーナーにだけ出す
+	// オーナー専用の画面（ユーザー管理・操作ログ）の説明は、オーナーにだけ出す
 	const user = await getCurrentUser();
 	const isOwner = user?.role === "owner";
 

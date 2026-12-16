@@ -2,13 +2,18 @@ import Link from "next/link";
 import { adminRoutes } from "@/lib/admin/routes";
 
 /**
- * 管理画面TOPの一番上に出す「使い方ガイド」への入口。
+ * 管理画面TOP・関係者ページTOPの一番上に出す「使い方ガイド」への入口。
  * はじめて使う人が迷わないよう、メニューより目立つ黄色の大きなカードにしている
  */
-export function GuideBanner() {
+export function GuideBanner({
+	href = adminRoutes.guide,
+}: {
+	/** 行き先（関係者ページから使うときに変える） */
+	href?: string;
+}) {
 	return (
 		<Link
-			href={adminRoutes.guide}
+			href={href}
 			className="flex w-full items-center justify-between gap-3 rounded-[20px] bg-brand-yellow px-4 py-4 text-brand-black shadow-[0px_2px_6px_rgba(0,0,0,0.3)] transition-opacity hover:opacity-90"
 		>
 			<span className="flex items-center gap-3">

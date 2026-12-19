@@ -3,6 +3,7 @@ import Link from "next/link";
 import { matchResultDetailPath } from "@/lib/routes";
 import { tournamentLevelLabel } from "@/lib/tournamentLevel";
 import type { MatchResult } from "./data";
+import { TrophyLineArt } from "./TrophyLineArt";
 
 type Props = {
 	items: MatchResult[];
@@ -45,8 +46,9 @@ function FeaturedCard({ item }: { item: MatchResult }) {
 	return (
 		<Link
 			href={matchResultDetailPath(item.id)}
-			className="relative flex w-full flex-col items-center gap-4 overflow-hidden rounded-[20px] bg-brand-yellow px-4 pt-6 pb-5 min-[480px]:gap-3 min-[480px]:pt-5 min-[480px]:pb-4 text-center text-brand-blue shadow-[0_8px_0_0_var(--brand-red)] transition-opacity hover:opacity-90"
+			className="relative isolate flex w-full flex-col items-center gap-4 overflow-hidden rounded-[20px] bg-brand-yellow px-4 pt-6 pb-5 min-[480px]:gap-3 min-[480px]:pt-5 min-[480px]:pb-4 text-center text-brand-blue transition-opacity hover:opacity-90"
 		>
+			<TrophyLineArt className="absolute -right-7 -bottom-4 -z-10 h-[180px] w-auto text-brand-blue/25 min-[480px]:right-0" />
 			<span className="rounded-full bg-brand-red px-6 py-2 text-[clamp(18px,5.5vw,22px)] leading-none font-black tracking-[4px] min-[480px]:px-5 min-[480px]:py-1.5 min-[480px]:text-[16px] text-brand-white">
 				{tournamentLevelLabel[item.tournamentLevel]}
 			</span>
@@ -75,7 +77,7 @@ function CompactCard({ item }: { item: MatchResult }) {
 	return (
 		<Link
 			href={matchResultDetailPath(item.id)}
-			className="flex w-full items-center gap-3 rounded-[16px] border-l-[8px] border-brand-yellow bg-brand-white py-4 pr-2 pl-3 text-brand-blue transition-opacity hover:opacity-90"
+			className="flex w-full items-center gap-3 rounded-[16px] bg-brand-white py-4 pr-3 pl-5 text-brand-blue transition-opacity hover:opacity-90"
 		>
 			<div className="flex min-w-0 flex-1 flex-col gap-1">
 				<span className="self-start rounded-full bg-brand-red px-3 py-1 text-[12px] leading-none font-bold tracking-[2px] text-brand-white">

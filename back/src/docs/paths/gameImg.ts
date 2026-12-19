@@ -48,6 +48,10 @@ export const gameImgPaths: Paths = {
             enum: ["true", "false"],
             description: "写っている全員が掲載OKであることを投稿者が確認したか。true なら approved で保存する",
           },
+          message: {
+            type: "string",
+            description: "投稿に添える一言メッセージ（任意・2000文字以内）。空白だけなら保存しない",
+          },
         },
       }),
       responses: {

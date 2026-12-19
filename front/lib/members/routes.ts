@@ -6,6 +6,10 @@ export const memberRoutes = {
 	gallery: "/members/gallery",
 	documents: "/members/documents",
 	submissions: "/members/submissions",
+	// 関係者ページの使い方
+	guide: "/members/guide",
+	// サイトの不具合・使い方を開発担当に送るフォーム
+	developerContact: "/members/developer-contact",
 } as const;
 
 /** お知らせ詳細のパス */

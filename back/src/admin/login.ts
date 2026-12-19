@@ -16,6 +16,7 @@ import {
   redisClient,
 } from "../shared/index.js";
 import { clientIp, setSecurityActor } from "../utils/monitoring.js";
+import { setAuditUser } from "../utils/auditLog.js";
 import { tokenCookie } from "../utils/authCookie.js";
 
 // タイミング攻撃対策用のダミーハッシュ（ユーザーが存在しない場合に使用）
@@ -86,6 +87,7 @@ app.post("/api/admin/login", loginLimiter, async (c) => {
     .where(eq(admin.email, email));
 
   const user = existingUsers[0];
+  setAuditUser(c, user);
 
   // タイミング攻撃対策：ユーザーが存在しない場合もダミーハッシュでbcrypt.compareを実行し応答時間を均一化
   const isPasswordValid = await bcrypt.compare(
@@ -106,6 +108,18 @@ app.post("/api/admin/login", loginLimiter, async (c) => {
   // 削除済みアカウントの確認（パスワード一致後のみ案内してアカウント存在を明かさない）
   if (user.deleted_at) {
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    // オーナーの承認で削除されたアカウントは本人では戻せないため、復活の案内をしない。
+    // フロントはボディを読まずステータスで文言を出すので、復活できる 403 と区別して 410 を返す
+    if (user.deleted_by_owner && user.deleted_at > thirtyDaysAgo) {
+      return c.json(
+        {
+          success: false,
+          errors:
+            "このアカウントは削除されています。利用を再開したい場合はオーナーにご相談ください。",
+        },
+        410,
+      );
+    }
     if (user.deleted_at > thirtyDaysAgo) {
       return c.json(
         {

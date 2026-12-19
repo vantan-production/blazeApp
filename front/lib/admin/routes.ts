@@ -33,6 +33,9 @@ export const adminRoutes = {
 	users: "/admin/users",
 	invitations: "/admin/invitations",
 	deleteRequests: "/admin/delete-requests",
+	deletedUsers: "/admin/deleted-users",
+	// owner 専用: 誰が・いつ・何をしたかの記録
+	auditLogs: "/admin/audit-logs",
 
 	// 関係者向けの資料庫（規約・年間スケジュールなどの配布ファイル）
 	documents: "/admin/documents",
@@ -44,7 +47,16 @@ export const adminRoutes = {
 	// 公開サイト「前回の試合結果」に出す試合結果（大会名・成績・スコア）
 	matchResults: "/admin/match-results",
 	matchResultsNew: "/admin/match-results/new",
+
+	// 管理画面の使い方（すぐ始められる「かんたんガイド」と、画面ごとの「くわしい説明」）
+	guide: "/admin/guide",
+	guideDetails: "/admin/guide/details",
+	// サイトの不具合・使い方を開発担当に送るフォーム
+	developerContact: "/admin/developer-contact",
 } as const;
+
+/** 使い方ガイド「詳しい説明」の各項目ページのパス */
+export const guideTopicPath = (id: string) => `/admin/guide/details/${id}`;
 
 /** 問い合わせ詳細のパス */
 export const adminInquiryDetailPath = (id: string) =>

@@ -39,6 +39,9 @@ export default async function AdminUsersPage() {
 				<Link href={adminRoutes.deleteRequests} className={subLinkClass}>
 					削除依頼
 				</Link>
+				<Link href={adminRoutes.deletedUsers} className={subLinkClass}>
+					削除済み
+				</Link>
 			</nav>
 			<UsersNote>
 				<p className="font-medium">ロールでできること</p>

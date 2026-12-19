@@ -1,4 +1,4 @@
-import { Hono, z, eq, bcrypt } from "../index.js";
+import { Hono, z, eq, and, bcrypt } from "../index.js";
 import { isNull } from "drizzle-orm";
 import { db, admin, passwordBaseSchema, authToken } from "../shared/index.js";
 import { clearedTokenCookie } from "../utils/authCookie.js";
@@ -68,10 +68,18 @@ app.delete("/api/admin/account-delete", authToken, async (c) => {
   }
 
   // ソフトデリート：物理削除せず deleted_at をセット（30日以内は /api/admin/account-recover で復活可能）
-  await db
+  // 処理中にオーナーの承認で先に削除されていたら更新しない（復活禁止の印 deleted_by_owner を消さないため）
+  const deleted = await db
     .update(admin)
-    .set({ token: null, deleted_at: new Date() })
-    .where(eq(admin.id, user.id));
+    .set({ token: null, deleted_at: new Date(), deleted_by_owner: false, deleted_by: user.id })
+    .where(and(eq(admin.id, user.id), isNull(admin.deleted_at)))
+    .returning({ id: admin.id });
+  if (deleted.length === 0) {
+    return c.json(
+      { success: false, errors: "このアカウントは既に削除されています。" },
+      409,
+    );
+  }
 
   // Cookieも削除
   c.header("Set-Cookie", clearedTokenCookie());

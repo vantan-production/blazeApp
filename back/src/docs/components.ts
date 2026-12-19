@@ -221,10 +221,11 @@ export const components: JsonSchema = {
 
     NotificationSettings: {
       type: "object",
-      description: "ユーザーごとの通知設定（未設定なら既定でどちらも true）",
+      description: "ユーザーごとの通知設定（未設定なら既定ですべて true）",
       properties: {
         notice_email: { type: "boolean" },
         survey_email: { type: "boolean" },
+        inquiry_email: { type: "boolean" },
       },
     },
 
@@ -742,6 +743,10 @@ export const components: JsonSchema = {
             "代表画像の署名付きURL（未認証時は掲載同意済みの画像のみが対象）",
         },
         images: { type: "array", items: { $ref: "#/components/schemas/StoredImage" } },
+        message: {
+          type: ["string", "null"],
+          description: "投稿に添えた一言メッセージ（無ければ null）",
+        },
         admin_id: { type: ["string", "null"], format: "uuid" },
         admin_name: { type: "string" },
         created_at: dateTimeField("投稿日時"),

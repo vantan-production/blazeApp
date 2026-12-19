@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { GuideBanner } from "@/components/admin/guide/GuideBanner";
 import { MembersMenu } from "@/components/members/MembersMenu";
 import { adminRoutes } from "@/lib/admin/routes";
 import { getCurrentUser } from "@/lib/auth";
+import { memberRoutes } from "@/lib/members/routes";
 
 export const metadata = {
 	title: "TOP | 西尾ブレイズ 関係者ページ",
@@ -24,6 +26,9 @@ export default async function MembersTopPage() {
 						{user.name} さん
 					</p>
 				)}
+			</div>
+			<div className="-mt-6 w-full">
+				<GuideBanner href={memberRoutes.guide} />
 			</div>
 			<MembersMenu />
 			{canManage && (

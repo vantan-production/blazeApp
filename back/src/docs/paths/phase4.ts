@@ -210,6 +210,10 @@ export const notificationPaths: Paths = {
             type: "boolean",
             description: "新しいアンケートをメールで受け取る",
           },
+          inquiry_email: {
+            type: "boolean",
+            description: "新しい問い合わせをメールで受け取る（admin / owner にだけ届く）",
+          },
         },
       }),
       responses: {

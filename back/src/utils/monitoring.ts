@@ -142,8 +142,8 @@ export const classify = (
 
   if (path === LOGIN_PATH) {
     if (status === 200) return "login_succeeded";
-    // 401 = 資格情報の誤り / 403 = 削除済みアカウント。どちらも試行として数える
-    if (status === 401 || status === 403) return "login_failed";
+    // 401 = 資格情報の誤り / 403・410 = 削除済みアカウント。どれも試行として数える
+    if (status === 401 || status === 403 || status === 410) return "login_failed";
     return null;
   }
 

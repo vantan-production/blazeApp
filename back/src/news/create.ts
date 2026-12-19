@@ -14,6 +14,7 @@ import {
   processImageUpload,
 } from "../shared/index.js";
 import type { Context } from "hono";
+import { setAuditDetail } from "../utils/auditLog.js";
 import type { NewsType } from "./handlers.js";
 
 export function createCreate(type: NewsType, label: string, s3Prefix: string) {
@@ -49,6 +50,7 @@ export function createCreate(type: NewsType, label: string, s3Prefix: string) {
     }
 
     const title = result.data.title;
+    setAuditDetail(c, `「${title}」`);
     const bodyText = result.data.body;
 
     // 単一項目は同名で複数送られても先頭だけ使う

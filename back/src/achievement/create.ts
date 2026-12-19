@@ -13,6 +13,7 @@ import {
 } from "../shared/index.js";
 
 import type { Context } from "hono";
+import { setAuditDetail } from "../utils/auditLog.js";
 
 export const create = async (c: Context) => {
   // admin_idから管理者のみを取得
@@ -47,6 +48,7 @@ export const create = async (c: Context) => {
   }
 
   const title = result.data.title;
+  setAuditDetail(c, `「${title}」`);
   const bodyText = result.data.body;
   const tempId = crypto.randomUUID();
   const s3Prefix = `achievement/${tempId}`;

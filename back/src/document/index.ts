@@ -30,6 +30,7 @@ import {
 } from "../shared/index.js";
 import { requireAdmin, requireMember } from "../db/roleGuard.js";
 import type { Context } from "hono";
+import { setAuditDetail } from "../utils/auditLog.js";
 import { requireUuidParams } from "../utils/uuidParam.js";
 
 const app = new Hono();
@@ -184,6 +185,7 @@ async function updateDocument(c: Context) {
   if (existing.length === 0) {
     return c.json({ success: false, errors: "資料が見つかりません。" }, 404);
   }
+  setAuditDetail(c, `「${existing[0]!.title}」`);
 
   const body = await c.req.parseBody();
 
@@ -258,6 +260,7 @@ async function removeDocument(c: Context) {
   if (existing.length === 0) {
     return c.json({ success: false, errors: "資料が見つかりません。" }, 404);
   }
+  setAuditDetail(c, `「${existing[0]!.title}」`);
 
   const related = await db.select().from(files).where(eq(files.document_id, id));
   await deleteMediaFromS3(related);

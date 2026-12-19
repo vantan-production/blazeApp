@@ -8,6 +8,7 @@ import { requestId } from "hono/request-id";
 import { secureHeaders } from "hono/secure-headers";
 import { sql } from "drizzle-orm";
 import { db } from "./db/index.js";
+import { auditLog } from "./utils/auditLog.js";
 import { errorHandler, logAppError, securityMonitor } from "./utils/monitoring.js";
 
 // 管理者
@@ -20,6 +21,8 @@ import accountRecoverApp from "./admin/accountRecover.js";
 import userManagementApp from "./admin/userManagement.js";
 import invitationsApp from "./admin/invitations.js";
 import deleteRequestApp from "./admin/deleteRequest.js";
+import deletedUsersApp from "./admin/deletedUsers.js";
+import auditLogApp from "./auditLog/index.js";
 import forgotPasswordApp from "./admin/forgotPassword.js";
 import resetPasswordApp from "./admin/resetPassword.js";
 
@@ -33,6 +36,7 @@ import documentApp from "./document/index.js";
 import submissionApp from "./submission/index.js";
 import notificationApp from "./notification/index.js";
 import inquiryApp from "./inquiry/index.js";
+import developerContactApp from "./developerContact/index.js";
 import trialApp from "./trial/index.js";
 import trialNoticeApp from "./trialNotice/index.js";
 import achievementApp from "./achievement/index.js";
@@ -90,6 +94,9 @@ app.use("*", securityMonitor({ allowedOrigins: csrfOrigins }));
 
 app.use("*", csrf({ origin: csrfOrigins }));
 
+// 操作ログ（誰が・いつ・何をしたか）。管理画面の「操作ログ」でオーナーが確認する
+app.use("/api/*", auditLog());
+
 // ルーティング
 app.route("/", registerApp);
 app.route("/", loginApp);
@@ -100,6 +107,8 @@ app.route("/", accountRecoverApp);
 app.route("/", userManagementApp);
 app.route("/", invitationsApp);
 app.route("/", deleteRequestApp);
+app.route("/", deletedUsersApp);
+app.route("/", auditLogApp);
 app.route("/", forgotPasswordApp);
 app.route("/", resetPasswordApp);
 app.route("/", newsApp);
@@ -111,6 +120,7 @@ app.route("/", documentApp);
 app.route("/", submissionApp);
 app.route("/", notificationApp);
 app.route("/", inquiryApp);
+app.route("/", developerContactApp);
 app.route("/", trialApp);
 app.route("/", trialNoticeApp);
 app.route("/", achievementApp);
@@ -129,10 +139,17 @@ app.onError(errorHandler);
 // 30日超過アカウントの完全削除・期限切れパスワード再設定トークン／招待の削除
 export const cleanupExpiredAccounts = async () => {
   try {
+    // 自動で消えたことも操作ログに残す（誰も操作していないのにアカウントが消えたように見えるのを防ぐ）
     await db.execute(sql`
-      DELETE FROM users
-      WHERE deleted_at IS NOT NULL
-        AND deleted_at < NOW() - INTERVAL '30 days'
+      WITH deleted AS (
+        DELETE FROM users
+        WHERE deleted_at IS NOT NULL
+          AND deleted_at < NOW() - INTERVAL '30 days'
+        RETURNING name
+      )
+      INSERT INTO audit_logs (action, detail, method, path, status)
+      SELECT '削除から30日が過ぎたアカウントを完全に削除（自動）', name || 'さん', 'SYSTEM', 'cleanup', 200
+      FROM deleted
     `);
   } catch (e) {
     logAppError("cleanup.deletedAccounts", e);
@@ -155,5 +172,15 @@ export const cleanupExpiredAccounts = async () => {
     `);
   } catch (e) {
     logAppError("cleanup.expiredInvitations", e);
+  }
+
+  // 操作ログには名前とIPアドレスが含まれるため、1年で消す
+  try {
+    await db.execute(sql`
+      DELETE FROM audit_logs
+      WHERE created_at < NOW() - INTERVAL '1 year'
+    `);
+  } catch (e) {
+    logAppError("cleanup.auditLogs", e);
   }
 };

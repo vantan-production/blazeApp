@@ -8,6 +8,7 @@ import {
 } from "../shared/index.js";
 
 import type { Context } from "hono";
+import { setAuditDetail } from "../utils/auditLog.js";
 
 export const update = async (c: Context) => {
   const id = c.req.param("id");
@@ -28,6 +29,7 @@ export const update = async (c: Context) => {
   if (existing.length === 0) {
     return c.json({ success: false, errors: "実績が見つかりません。" }, 404);
   }
+  setAuditDetail(c, `「${existing[0]!.title}」`);
 
   const body = await c.req.parseBody();
 

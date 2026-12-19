@@ -46,6 +46,11 @@ export default async function MatchPhotosPage({ searchParams }: Props) {
 						>
 							{post.date}
 						</time>
+						{post.message && (
+							<p className="text-[14px] leading-[22px] tracking-[1px] whitespace-pre-wrap">
+								{post.message}
+							</p>
+						)}
 						<ul className="grid grid-cols-2 gap-3">
 							{post.photos.map((photo) => (
 								<li key={photo.id}>

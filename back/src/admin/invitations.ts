@@ -129,6 +129,20 @@ app.post("/api/admin/invitations", authToken, requireOwner, async (c) => {
 
   // 既に登録済みのアドレスは招待できない（削除済みアカウントは復活の対象なので除外しない）
   const existingUsers = await db.select().from(admin).where(eq(admin.email, email));
+  const deletedAt = existingUsers[0]?.deleted_at;
+  if (deletedAt) {
+    // 30日を過ぎると画面からは戻せず、毎時の定期処理（app.ts）で完全に消えるのを待つことになる
+    const restorable = deletedAt.getTime() > Date.now() - 30 * 24 * 60 * 60 * 1000;
+    return c.json(
+      {
+        success: false,
+        errors: restorable
+          ? "このメールアドレスは削除済みのアカウントで使われています。「ユーザー管理」の「削除済み」から元に戻してください。"
+          : "このメールアドレスの古いアカウントを完全に削除しているところです。1時間ほどしてからもう一度招待してください。",
+      },
+      409,
+    );
+  }
   if (existingUsers.length > 0) {
     return c.json(
       { success: false, errors: "このメールアドレスは既に登録されています。" },

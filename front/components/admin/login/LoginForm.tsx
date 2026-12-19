@@ -29,6 +29,9 @@ const loginErrorMessage = (error: unknown) => {
 		if (error.status === 401)
 			return "メールアドレスまたはパスワードが正しくありません。";
 		if (error.status === 403) return "このアカウントは削除済みです。";
+		// オーナーの承認で削除されたアカウント（本人では元に戻せない）
+		if (error.status === 410)
+			return "このアカウントは削除されています。利用を再開したい場合はオーナーにご相談ください。";
 		if (error.status === 429)
 			return "ログイン試行回数の上限に達しました、1分後に再試行してください。";
 	}

@@ -29,6 +29,7 @@ import {
 } from "../shared/index.js";
 import { requireAdmin, requireMember } from "../db/roleGuard.js";
 import type { Context } from "hono";
+import { setAuditDetail } from "../utils/auditLog.js";
 import { requireUuidParams } from "../utils/uuidParam.js";
 
 const app = new Hono();
@@ -164,6 +165,8 @@ function decide(nextStatus: "published" | "draft", message: string) {
     if (!submission) {
       return c.json({ success: false, errors: "申請が見つかりません。" }, 404);
     }
+
+    setAuditDetail(c, `「${submission.title}」`);
 
     if (submission.status !== "pending") {
       return c.json({ success: false, errors: "この申請は対応済みです。" }, 400);

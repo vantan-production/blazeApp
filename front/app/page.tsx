@@ -3,6 +3,7 @@ import { ActivityGallery } from "@/components/top/ActivityGallery";
 import { HeroSection } from "@/components/top/HeroSection";
 import { LatestNewsSection } from "@/components/top/LatestNewsSection";
 import { getLatestPhotos } from "@/components/top/latestPhotos";
+import { MajorResultSection } from "@/components/top/MajorResultSection";
 import { PageLinksSection } from "@/components/top/PageLinksSection";
 import { ContentPanel } from "@/components/ui/ContentPanel";
 
@@ -26,6 +27,8 @@ export default async function Home() {
 					{/* サイトに投稿された新しい写真。1枚も無ければ ActivityGallery は何も出さない */}
 					<ActivityGallery photos={galleryPhotos} />
 				</section>
+
+				<MajorResultSection />
 
 				<PageLinksSection />
 			</main>

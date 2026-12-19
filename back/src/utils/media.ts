@@ -356,12 +356,17 @@ async function heicToSharp(buffer: Buffer): Promise<Sharp> {
 	return applyExifOrientation(image, await readExifOrientation(buffer));
 }
 
+/** 写真の長辺の上限（px） */
+const PHOTO_MAX_EDGE = 1920;
+/** 表の長辺の上限（px）。チームの多いトーナメント表でも、拡大したときに小さな字を読めるようにする */
+export const TABLE_MAX_EDGE = 4096;
+
 /** リサイズしてWebPにエンコードする共通処理 */
-async function toWebp(image: Sharp): Promise<Buffer> {
+async function toWebp(image: Sharp, maxEdge: number): Promise<Buffer> {
 	return image
 		.resize({
-			width: 1920,
-			height: 1920,
+			width: maxEdge,
+			height: maxEdge,
 			fit: "inside",
 			withoutEnlargement: true,
 		})
@@ -423,17 +428,19 @@ export function validateMultipleFiles(files: File[]): string | null {
 /**
  * 画像をWebP形式に変換・圧縮
  * @param buffer - 元の画像データ
+ * @param maxEdge - 長辺の上限（px）。これより大きい画像だけ縮小する
  * @returns 圧縮後のBufferとContent-Type
  */
 export async function compressImage(
 	buffer: Buffer,
+	maxEdge: number = PHOTO_MAX_EDGE,
 ): Promise<{ data: Buffer; contentType: string; extension: string }> {
 	let data: Buffer;
 
 	try {
 		// .rotate() は引数なしでEXIF Orientationを実ピクセルに焼き込む。
 		// WebPはOrientationを保持しないため、これを省くと縦位置写真が横倒しで保存される。
-		data = await toWebp(sharp(buffer).rotate());
+		data = await toWebp(sharp(buffer).rotate(), maxEdge);
 	} catch {
 		if (!isHeifBuffer(buffer)) {
 			throw new Error(
@@ -442,7 +449,7 @@ export async function compressImage(
 		}
 		// sharpが復号できないHEVCのHEIC。libheif(WASM)で展開してから変換し直す。
 		try {
-			data = await toWebp(await heicToSharp(buffer));
+			data = await toWebp(await heicToSharp(buffer), maxEdge);
 		} catch {
 			throw new Error(
 				"HEIC画像の変換に失敗しました。ファイルが破損している可能性があります。",
@@ -462,15 +469,17 @@ export async function compressImage(
  * RAWは埋め込みプレビューを抽出してから変換する。
  * @param buffer - アップロードされたファイルの中身
  * @param filename - 形式判定に使うファイル名
+ * @param maxEdge - 長辺の上限（px）
  */
 export async function compressUploadedImage(
 	buffer: Buffer,
 	filename: string,
+	maxEdge?: number,
 ): Promise<{ data: Buffer; contentType: string; extension: string }> {
 	const source = isRawImageExtension(filename)
 		? await extractRawPreview(buffer)
 		: buffer;
-	return compressImage(source);
+	return compressImage(source, maxEdge);
 }
 
 /**

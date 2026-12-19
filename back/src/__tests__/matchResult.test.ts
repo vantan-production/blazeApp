@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { app } from "../app.js";
-import { oneYearAgo, pickRecent } from "../matchResult/recent.js";
+import { recentRange } from "../matchResult/recent.js";
 import { cleanDb } from "./setup.js";
 import { registerAndLogin } from "./testHelpers.js";
 
@@ -316,32 +316,43 @@ describe("大会の種類（tournament_level）", () => {
   });
 });
 
-describe("過去1年の実績（pickRecent / ?period=recent）", () => {
-  const now = new Date("2026-12-19T03:00:00Z");
-  const rows = (...dates: string[]) => dates.map((played_on) => ({ played_on }));
-
-  it("過去1年に5件以上あれば、1年より前のものは出さない", () => {
-    const within = rows("2026-12-01", "2026-10-01", "2026-08-01", "2026-03-01", "2025-12-19");
-    expect(pickRecent([...within, ...rows("2025-12-18")], now)).toEqual(within);
-  });
-
-  it("5件に満たなければ、新しい順に5件までさかのぼる", () => {
-    const all = rows("2026-12-01", "2025-11-01", "2025-06-01", "2024-06-01", "2023-06-01", "2022-06-01");
-    expect(pickRecent(all, now)).toEqual(all.slice(0, 5));
-  });
-
-  it("1年前の日付は日本時間で数える", () => {
-    // UTC では 12/18、日本時間では 12/19
-    expect(oneYearAgo(new Date("2026-12-18T15:30:00Z"))).toBe("2025-12-19");
-  });
-
-  it("?period=recent は10件を超えても1ページで返す", async () => {
-    const cookie = await setupOwner();
-    const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" }).format(new Date());
-    for (let i = 0; i < 12; i++) await create(cookie, { played_on: today });
-    await create(cookie, { played_on: "2020-01-01" });
+describe("過去1年の実績（?period=recent）", () => {
+  /** 日本時間の今日から days 日後（負なら前）の日付 */
+  const dayFromToday = (days: number) => {
+    const date = new Date(`${recentRange().today}T00:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+  };
+  const recentDates = async () => {
     const res = await app.request("/api/match-results?period=recent");
-    expect(((await res.json()) as { data: unknown[] }).data).toHaveLength(12);
+    expect(res.status).toBe(200);
+    return ((await res.json()) as { data: MatchResult[] }).data.map((r) => r.played_on);
+  };
+
+  it("範囲は日本時間の今日から数える。2月29日の1年前は2月28日にする", () => {
+    // UTC では 12/18、日本時間では 12/19
+    expect(recentRange(new Date("2026-12-18T15:30:00Z"))).toEqual({
+      since: "2025-12-19",
+      today: "2026-12-19",
+    });
+    expect(recentRange(new Date("2028-02-29T03:00:00Z")).since).toBe("2027-02-28");
+  });
+
+  it("過去1年に5件以上あれば全件を返し、1年より前とまだ来ていない日付は出さない", async () => {
+    const cookie = await setupOwner();
+    for (let i = 0; i < 12; i++) await create(cookie, { played_on: dayFromToday(-i) });
+    await create(cookie, { played_on: "2020-01-01" });
+    await create(cookie, { played_on: dayFromToday(1) });
+    expect(await recentDates()).toEqual(Array.from({ length: 12 }, (_, i) => dayFromToday(-i)));
+  });
+
+  it("5件に満たなければ、新しい順に5件までさかのぼる。まだ来ていない日付は数えない", async () => {
+    const cookie = await setupOwner();
+    const older = ["2022-06-01", "2021-06-01", "2020-06-01", "2019-06-01", "2018-06-01"];
+    for (const played_on of [dayFromToday(1), dayFromToday(-1), ...older]) {
+      await create(cookie, { played_on });
+    }
+    expect(await recentDates()).toEqual([dayFromToday(-1), ...older.slice(0, 4)]);
   });
 });
 

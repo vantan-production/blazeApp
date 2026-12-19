@@ -300,14 +300,26 @@ export async function getLastMatch(): Promise<MatchResult | null> {
 
 /** 全国大会・東海大会の実績（全国が先。それぞれ試合日の新しい順） */
 export async function getMajorResults(): Promise<MatchResult[]> {
-	const result = await fetchPaginatedList<MatchResultResponse>(
-		"/api/match-results",
-		{ level: "major" },
-		MATCH_RESULTS_FETCH_INIT,
+	const fetchPage = (page: number) =>
+		fetchPaginatedList<MatchResultResponse>(
+			"/api/match-results",
+			{ level: "major", page },
+			MATCH_RESULTS_FETCH_INIT,
+		);
+	// 一覧ページを別に持たないため、2ページ目以降もまとめて取って全件を出す
+	const first = await fetchPage(1);
+	const rest = await Promise.all(
+		Array.from(
+			{ length: Math.max(first.pagination.totalPages - 1, 0) },
+			(_, i) => fetchPage(i + 2),
+		),
 	);
-	return mapItems(result, toMatchResult)
-		.items // 絞り込みに対応していない古い back は全件を返すため、ここでも絞る
-		.filter((item) => item.tournamentLevel !== "other");
+	return (
+		[first, ...rest]
+			.flatMap(({ items }) => items.map(toMatchResult))
+			// 絞り込みに対応していない古い back は全件を返すため、ここでも絞る
+			.filter((item) => item.tournamentLevel !== "other")
+	);
 }
 
 /** 過去1年の実績。件数が少ないときは、back が1年より前の結果で補って返す */
@@ -322,28 +334,25 @@ export async function getRecentResults(): Promise<MatchResult[]> {
 
 /**
  * IDを指定して試合結果を1件取得する（詳細ページ用）。見つからなければ undefined。
+ * 通信や back の失敗は「見つからない」と区別し、例外にしてエラー画面（app/error.tsx）を出す。
  * 画像は署名付きURL（1時間で失効）なのでキャッシュせず毎回取得する
  */
 export const getMatchResultById = cache(
 	async (id: string): Promise<MatchResultDetail | undefined> => {
 		if (!UUID_PATTERN.test(id)) return undefined;
-		try {
-			const res = await fetch(
-				`${API_BASE_URL}/api/match-results/${encodeURIComponent(id)}`,
-				{ cache: "no-store" },
-			);
-			if (!res.ok) return undefined;
-			const { data } = (await res.json()) as { data: MatchResultResponse };
-			return {
-				...toMatchResult(data),
-				bracketImage: data.bracket_img_url ?? undefined,
-				prelimImage: data.prelim_img_url ?? undefined,
-			};
-		} catch (error) {
-			// notFound や動的レンダリングの判定など、Next.js内部の例外は握りつぶさない
-			unstable_rethrow(error);
-			console.error(error);
-			return undefined;
+		const res = await fetch(
+			`${API_BASE_URL}/api/match-results/${encodeURIComponent(id)}`,
+			{ cache: "no-store" },
+		);
+		if (res.status === 404) return undefined;
+		if (!res.ok) {
+			throw new Error(`試合結果の取得に失敗しました（${res.status}）`);
 		}
+		const { data } = (await res.json()) as { data: MatchResultResponse };
+		return {
+			...toMatchResult(data),
+			bracketImage: data.bracket_img_url ?? undefined,
+			prelimImage: data.prelim_img_url ?? undefined,
+		};
 	},
 );

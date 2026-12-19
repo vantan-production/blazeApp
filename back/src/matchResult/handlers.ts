@@ -1,7 +1,7 @@
 // 試合結果の取得・作成・更新・削除
 
 import { getTableColumns } from "drizzle-orm";
-import { count, ne, sql } from "drizzle-orm";
+import { and, count, gte, lte, ne, sql } from "drizzle-orm";
 import type { Context } from "hono";
 import { setAuditDetail } from "../utils/auditLog.js";
 import { desc, eq, z } from "../index.js";
@@ -15,7 +15,7 @@ import {
   processImageUpload,
   toMediaUrl,
 } from "../shared/index.js";
-import { pickRecent, RECENT_FETCH_LIMIT } from "./recent.js";
+import { RECENT_MIN, recentRange } from "./recent.js";
 import {
   createMatchResultSchema,
   opponentAndSetsSchema,
@@ -64,6 +64,17 @@ const toSavedResponse = async ({
   ...(await toImageUrls({ bracket_img, prelim_img })),
 });
 
+/** 過去1年の試合結果。RECENT_MIN 件に満たなければさかのぼって補う。まだ来ていない日付の大会は含めない */
+async function selectRecent(): Promise<Row[]> {
+  const { since, today } = recentRange();
+  const untilToday = lte(matchResults.played_on, today);
+  const withinYear = await selectWithAdminName()
+    .where(and(gte(matchResults.played_on, since), untilToday))
+    .orderBy(...ORDER);
+  if (withinYear.length >= RECENT_MIN) return withinYear;
+  return selectWithAdminName().where(untilToday).orderBy(...ORDER).limit(RECENT_MIN);
+}
+
 /** リクエストボディをJSONとして読む（不正なら null） */
 async function readJson(c: Context): Promise<unknown | null> {
   try {
@@ -78,13 +89,12 @@ async function readJson(c: Context): Promise<unknown | null> {
 //   ?period=recent … 過去1年分。少ないときはさかのぼって補う（recent.ts）。ページ送りは無い
 export async function getAll(c: Context) {
   if (c.req.query("period") === "recent") {
-    const rows = await selectWithAdminName().orderBy(...ORDER).limit(RECENT_FETCH_LIMIT);
-    const recent = pickRecent(rows);
+    const recent = await selectRecent();
     return c.json(
       {
         success: true,
         data: await Promise.all(recent.map(toResponse)),
-        pagination: buildPagination(1, RECENT_FETCH_LIMIT, recent.length),
+        pagination: buildPagination(1, Math.max(recent.length, 1), recent.length),
       },
       200,
     );

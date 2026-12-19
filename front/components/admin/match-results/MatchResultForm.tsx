@@ -72,6 +72,19 @@ export function MatchResultForm({ result }: Props) {
 	const [images, setImages] = useState<Record<MatchResultImageKind, ImageEdit>>(
 		{ bracket: noImageEdit, prelim: noImageEdit },
 	);
+	// いま公開されている画像。片方だけ保存に失敗して画面に残ったとき、保存できた方を正しく表示するために持つ
+	const [currentUrls, setCurrentUrls] = useState<
+		Record<MatchResultImageKind, string | null>
+	>({
+		bracket: result?.bracket_img_url ?? null,
+		prelim: result?.prelim_img_url ?? null,
+	});
+
+	/** 1枚の保存が済んだら、今の画像を差し替えて選び直しの状態を消す（失敗した分は残してやり直せるようにする） */
+	const finishImage = (kind: MatchResultImageKind, url: string | null) => {
+		setCurrentUrls((prev) => ({ ...prev, [kind]: url }));
+		setImages((prev) => ({ ...prev, [kind]: noImageEdit }));
+	};
 
 	// 必要な入力がそろったらボタンを有効にし、押せる状態だと見て分かるようにする
 	const canSubmit = matchResultFormSchema.safeParse(values).success;
@@ -123,11 +136,16 @@ export function MatchResultForm({ result }: Props) {
 				if (files[0]) {
 					const formData = new FormData();
 					formData.append("image", files[0]);
-					await sendFormData(matchResultImagePath(id, kind), formData);
+					const { data } = await sendFormData<MatchResult>(
+						matchResultImagePath(id, kind),
+						formData,
+					);
+					finishImage(kind, data[`${kind}_img_url`] ?? null);
 				} else if (removed) {
 					await apiClient(matchResultImagePath(id, kind), {
 						method: "DELETE",
 					});
+					finishImage(kind, null);
 				}
 			} catch (error) {
 				failures.push(
@@ -343,7 +361,7 @@ export function MatchResultForm({ result }: Props) {
 						key={kind}
 						label={matchResultImageLabel[kind]}
 						hint={imageHint[kind]}
-						currentUrl={result?.[`${kind}_img_url`] ?? null}
+						currentUrl={currentUrls[kind]}
 						files={images[kind].files}
 						removed={images[kind].removed}
 						onFilesChange={(files) =>

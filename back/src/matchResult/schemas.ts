@@ -5,6 +5,7 @@ import {
   opponentNameSchema,
   playedOnSchema,
   scoreSchema,
+  tournamentLevelSchema,
   tournamentNameSchema,
   tournamentResultSchema,
   VALIDATION_LIMITS,
@@ -54,8 +55,10 @@ export const checkOpponentAndSets = (
 export const createMatchResultSchema = z
   .object({
     tournament_name: tournamentNameSchema,
-    // 空文字・省略は「成績なし」として扱う
-    tournament_result: tournamentResultSchema,
+    // 空文字・null・省略は「成績なし」として扱う（管理画面は空欄を null で送る）
+    tournament_result: tournamentResultSchema.nullable(),
+    // 省略は「その他」として扱う
+    tournament_level: tournamentLevelSchema.default("other"),
     played_on: playedOnSchema,
     opponent_name: opponentSchema,
     sets: setsSchema.optional(),
@@ -68,6 +71,7 @@ export const createMatchResultSchema = z
 export const updateMatchResultSchema = z.object({
   tournament_name: tournamentNameSchema.optional(),
   tournament_result: tournamentResultSchema.nullable(),
+  tournament_level: tournamentLevelSchema.optional(),
   played_on: playedOnSchema.optional(),
   opponent_name: opponentSchema,
   sets: setsSchema.optional(),

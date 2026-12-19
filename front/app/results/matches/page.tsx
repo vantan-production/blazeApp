@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getMatchResultsPage } from "@/components/results/api";
-import { LastResultCard } from "@/components/results/LastResultCard";
+import { MatchResultCard } from "@/components/results/MatchResultCard";
 import { ResultsListLayout } from "@/components/results/ResultsListLayout";
 import {
 	pageHref,
@@ -35,9 +35,9 @@ export default async function MatchResultsPage({ searchParams }: Props) {
 			emptyMessage="試合結果は準備中です"
 		>
 			<ul className="flex w-full flex-col gap-8">
-				{items.map(({ id, ...match }) => (
-					<li key={id}>
-						<LastResultCard {...match} />
+				{items.map((match) => (
+					<li key={match.id}>
+						<MatchResultCard match={match} />
 					</li>
 				))}
 			</ul>

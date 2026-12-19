@@ -2,6 +2,8 @@
 
 import {
   errors,
+  fields as commonFields,
+  formBody,
   itemResponse,
   jsonBody,
   listResponse,
@@ -12,7 +14,7 @@ import {
   str,
   type Paths,
 } from "../components.js";
-import { VALIDATION_LIMITS } from "../../db/schema.js";
+import { TOURNAMENT_LEVELS, VALIDATION_LIMITS } from "../../db/schema.js";
 
 const TAG = "試合結果";
 const ITEM = "#/components/schemas/MatchResult";
@@ -29,6 +31,11 @@ const fields = {
   tournament_result: {
     ...str(VALIDATION_LIMITS.tournamentResult, "大会での成績（任意。例: ベスト8）"),
     type: ["string", "null"],
+  },
+  tournament_level: {
+    type: "string",
+    enum: [...TOURNAMENT_LEVELS],
+    description: "大会の種類（national 全国大会 / tokai 東海大会 / other その他。省略は other）",
   },
   played_on: { type: "string", format: "date", description: "試合日（YYYY-MM-DD）" },
   opponent_name: {
@@ -51,6 +58,14 @@ const fields = {
   },
 };
 
+const kindParam = {
+  name: "kind",
+  in: "path",
+  required: true,
+  schema: { type: "string", enum: ["bracket", "prelim"] },
+  description: "bracket トーナメント表 / prelim 予選の試合表",
+};
+
 export const matchResultPaths: Paths = {
   "/api/match-results": {
     get: {
@@ -59,7 +74,22 @@ export const matchResultPaths: Paths = {
       description:
         "認証不要。試合日の新しい順（同じ日は登録の新しい順）・1ページ10件。公開サイトは先頭の1件を「前回の試合結果」に使う。",
       security: [],
-      parameters: [pageParam],
+      parameters: [
+        pageParam,
+        {
+          name: "level",
+          in: "query",
+          schema: { type: "string", enum: ["major"] },
+          description: "major なら全国大会・東海大会だけを、全国大会を先にして返す",
+        },
+        {
+          name: "period",
+          in: "query",
+          schema: { type: "string", enum: ["recent"] },
+          description:
+            "recent なら過去1年分を返す（5件に満たなければ、さかのぼって5件まで補う）。page・level は無視する",
+        },
+      ],
       responses: {
         "200": listResponse("取得成功", ITEM),
       },
@@ -114,6 +144,33 @@ export const matchResultPaths: Paths = {
       parameters: [pathParam("id", "試合結果ID")],
       responses: {
         "200": messageResponse("削除成功"),
+        ...errors("Unauthorized", "Forbidden", "NotFound"),
+      },
+    },
+  },
+
+  "/api/match-results/{id}/images/{kind}": {
+    post: {
+      tags: [TAG],
+      summary: "トーナメント表・予選の試合表の画像を登録・差し替え（admin 以上）",
+      description: "すでに画像があれば差し替え、前の画像は消す。",
+      parameters: [pathParam("id", "試合結果ID"), kindParam],
+      requestBody: formBody({
+        type: "object",
+        required: ["image"],
+        properties: { image: { ...commonFields.image, description: "画像ファイル" } },
+      }),
+      responses: {
+        "200": mutationResponse("登録成功", ITEM),
+        ...errors("BadRequest", "Unauthorized", "Forbidden", "NotFound"),
+      },
+    },
+    delete: {
+      tags: [TAG],
+      summary: "トーナメント表・予選の試合表の画像を外す（admin 以上）",
+      parameters: [pathParam("id", "試合結果ID"), kindParam],
+      responses: {
+        "200": mutationResponse("削除成功", ITEM),
         ...errors("Unauthorized", "Forbidden", "NotFound"),
       },
     },

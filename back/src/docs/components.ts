@@ -576,6 +576,19 @@ export const components: JsonSchema = {
           type: ["string", "null"],
           description: "大会での成績（例: ベスト8）。未登録なら null",
         },
+        tournament_level: {
+          type: "string",
+          enum: ["national", "tokai", "other"],
+          description: "大会の種類（全国大会・東海大会・その他）",
+        },
+        bracket_img_url: {
+          type: ["string", "null"],
+          description: "トーナメント表の画像（署名付きURL・1時間有効）。無ければ null",
+        },
+        prelim_img_url: {
+          type: ["string", "null"],
+          description: "予選の試合表の画像（署名付きURL・1時間有効）。無ければ null",
+        },
         played_on: { type: "string", format: "date", description: "試合日（YYYY-MM-DD）" },
         opponent_name: {
           type: ["string", "null"],

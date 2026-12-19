@@ -1,4 +1,5 @@
 import { summarizeSets } from "@/lib/matchSets";
+import { tournamentLevelLabel } from "@/lib/tournamentLevel";
 import type { LastMatch } from "./data";
 
 type Props = LastMatch & {
@@ -17,6 +18,7 @@ const outcomeLabel = { win: "WIN", lose: "LOSE", draw: "DRAW" } as const;
 export function LastResultCard({
 	tournamentName,
 	tournamentResult,
+	tournamentLevel,
 	date,
 	dateTime,
 	sets,
@@ -41,6 +43,11 @@ export function LastResultCard({
 					>
 						{date}
 					</time>
+					{tournamentLevel !== "other" && (
+						<span className="rounded-full bg-brand-red px-4 py-[6px] text-[14px] leading-none font-bold tracking-[2px] text-brand-white">
+							{tournamentLevelLabel[tournamentLevel]}
+						</span>
+					)}
 					<p className="text-[clamp(14px,4.3vw,17px)] leading-[1.4] font-bold tracking-[1px] [overflow-wrap:anywhere] [word-break:auto-phrase]">
 						{tournamentName}
 					</p>

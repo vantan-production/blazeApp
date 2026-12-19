@@ -76,6 +76,7 @@ export {
 	surveys,
 	surveyTitleSchema,
 	titleSchema,
+	tournamentLevelSchema,
 	tournamentNameSchema,
 	tournamentResultSchema,
 	trialApplication,

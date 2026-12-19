@@ -119,6 +119,7 @@ export {
 	validateImageFileSize,
 	validateMultipleFiles,
 	validateRawFileSize,
+	TABLE_MAX_EDGE,
 } from "../utils/media.js";
 // 汎用メディア処理ヘルパー
 export {

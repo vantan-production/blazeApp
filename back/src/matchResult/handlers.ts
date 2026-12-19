@@ -13,6 +13,7 @@ import {
   matchResults,
   parsePage,
   processImageUpload,
+  TABLE_MAX_EDGE,
   toMediaUrl,
 } from "../shared/index.js";
 import { RECENT_MIN, recentRange } from "./recent.js";
@@ -329,6 +330,7 @@ export async function uploadImage(c: Context) {
   const uploaded = await processImageUpload(
     file,
     `match-results/${id.data}/${kind.data}-${crypto.randomUUID()}`,
+    TABLE_MAX_EDGE,
   );
   if (!uploaded.success) {
     return c.json({ success: false, errors: `${label}: ${uploaded.error}` }, uploaded.status);

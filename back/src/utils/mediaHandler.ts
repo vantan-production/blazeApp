@@ -25,11 +25,13 @@ type MediaResult =
  * 画像をバリデーション→圧縮→S3にアップロード
  * @param file - アップロードされた画像ファイル
  * @param s3Prefix - S3の保存先プレフィックス（例: "achievement/abc123"）
+ * @param maxEdge - 長辺の上限（px）。省略すると写真用の大きさに縮小する
  * @returns 成功時はS3パス、失敗時はエラー情報
  */
 export async function processImageUpload(
 	file: File,
 	s3Prefix: string,
+	maxEdge?: number,
 ): Promise<MediaResult> {
 	// 拡張子チェック
 	if (!isValidImageExtension(file.name)) {
@@ -56,7 +58,7 @@ export async function processImageUpload(
 	// RAWは埋め込みプレビューの抽出、HEICはlibheifでの展開を経てWebPに変換される
 	let compressed: Awaited<ReturnType<typeof compressUploadedImage>>;
 	try {
-		compressed = await compressUploadedImage(buffer, file.name);
+		compressed = await compressUploadedImage(buffer, file.name, maxEdge);
 	} catch (err) {
 		return {
 			success: false,

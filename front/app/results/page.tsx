@@ -30,7 +30,9 @@ function hasOlderThanOneYear(results: MatchResult[]): boolean {
 		timeZone: "Asia/Tokyo",
 	}).format(new Date());
 	const [year, month, day] = today.split("-");
-	const oneYearAgo = `${Number(year) - 1}-${month}-${day}`;
+	// 2月29日の1年前は2月28日にする（back/src/matchResult/recent.ts と同じ数え方）
+	const sinceDay = month === "02" && day === "29" ? "28" : day;
+	const oneYearAgo = `${Number(year) - 1}-${month}-${sinceDay}`;
 	return results.some((result) => result.dateTime < oneYearAgo);
 }
 

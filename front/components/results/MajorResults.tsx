@@ -48,7 +48,8 @@ function FeaturedCard({ item }: { item: MatchResult }) {
 			href={matchResultDetailPath(item.id)}
 			className="relative isolate flex w-full flex-col items-center gap-4 overflow-hidden rounded-[20px] bg-brand-yellow px-4 pt-6 pb-5 min-[480px]:gap-3 min-[480px]:pt-5 min-[480px]:pb-4 text-center text-brand-blue transition-opacity hover:opacity-90"
 		>
-			<TrophyLineArt className="absolute -right-7 -bottom-4 -z-10 h-[180px] w-auto text-brand-blue/25 min-[480px]:right-0" />
+			{/* 線の色はカードの黄色を少し濃くした色。貼った絵ではなく地模様に見えるよう、大きく敷いて端を切る */}
+			<TrophyLineArt className="absolute -top-3 -right-14 -z-10 h-[340px] w-auto text-[color-mix(in_srgb,var(--brand-yellow),var(--brand-black)_11%)] min-[480px]:-right-12 min-[480px]:h-[330px]" />
 			<span className="rounded-full bg-brand-red px-6 py-2 text-[clamp(18px,5.5vw,22px)] leading-none font-black tracking-[4px] min-[480px]:px-5 min-[480px]:py-1.5 min-[480px]:text-[16px] text-brand-white">
 				{tournamentLevelLabel[item.tournamentLevel]}
 			</span>

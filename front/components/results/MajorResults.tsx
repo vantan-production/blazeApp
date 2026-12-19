@@ -34,24 +34,25 @@ export function MajorResults({ items }: Props) {
 
 function FeaturedCard({ item }: { item: MatchResult }) {
 	const result = resultText(item);
+	// PCでは幅に対する文字の割合が同じでも大きく見えすぎるので、スマホより広い画面では一回り小さくする
 	// 「準優勝」など短い成績は特大で、「予選リーグ敗退」など長い成績は折り返しすぎない大きさにする
 	const size =
 		result.length <= 4
-			? "text-[clamp(56px,19vw,84px)]"
+			? "text-[clamp(56px,19vw,84px)] min-[480px]:text-[52px]"
 			: result.length <= 7
-				? "text-[clamp(34px,11vw,48px)]"
-				: "text-[clamp(24px,7.5vw,32px)]";
+				? "text-[clamp(34px,11vw,48px)] min-[480px]:text-[34px]"
+				: "text-[clamp(24px,7.5vw,32px)] min-[480px]:text-[24px]";
 	return (
 		<Link
 			href={matchResultDetailPath(item.id)}
-			className="relative flex w-full flex-col items-center gap-4 overflow-hidden rounded-[20px] bg-brand-yellow px-4 pt-6 pb-5 text-center text-brand-blue shadow-[0_8px_0_0_var(--brand-red)] transition-opacity hover:opacity-90"
+			className="relative flex w-full flex-col items-center gap-4 overflow-hidden rounded-[20px] bg-brand-yellow px-4 pt-6 pb-5 min-[480px]:gap-3 min-[480px]:pt-5 min-[480px]:pb-4 text-center text-brand-blue shadow-[0_8px_0_0_var(--brand-red)] transition-opacity hover:opacity-90"
 		>
 			<Trophy
 				aria-hidden
 				strokeWidth={1.5}
-				className="absolute -right-6 -bottom-8 size-44 rotate-12 text-brand-blue/10"
+				className="absolute -right-6 -bottom-8 size-44 rotate-12 min-[480px]:size-32 text-brand-blue/10"
 			/>
-			<span className="rounded-full bg-brand-red px-6 py-2 text-[clamp(18px,5.5vw,22px)] leading-none font-black tracking-[4px] text-brand-white">
+			<span className="rounded-full bg-brand-red px-6 py-2 text-[clamp(18px,5.5vw,22px)] leading-none font-black tracking-[4px] min-[480px]:px-5 min-[480px]:py-1.5 min-[480px]:text-[16px] text-brand-white">
 				{tournamentLevelLabel[item.tournamentLevel]}
 			</span>
 			<p
@@ -60,7 +61,7 @@ function FeaturedCard({ item }: { item: MatchResult }) {
 				{result}
 			</p>
 			<div className="relative flex flex-col gap-1">
-				<p className="text-[clamp(14px,4.3vw,17px)] leading-[1.5] font-bold [overflow-wrap:anywhere] [word-break:auto-phrase]">
+				<p className="text-[clamp(14px,4.3vw,17px)] leading-[1.5] min-[480px]:text-[15px] font-bold [overflow-wrap:anywhere] [word-break:auto-phrase]">
 					{item.tournamentName}
 				</p>
 				<time
@@ -85,7 +86,7 @@ function CompactCard({ item }: { item: MatchResult }) {
 				<span className="self-start rounded-full bg-brand-red px-3 py-1 text-[12px] leading-none font-bold tracking-[2px] text-brand-white">
 					{tournamentLevelLabel[item.tournamentLevel]}
 				</span>
-				<p className="text-[clamp(24px,7.5vw,32px)] leading-[1.25] font-black [overflow-wrap:anywhere]">
+				<p className="text-[clamp(24px,7.5vw,32px)] leading-[1.25] min-[480px]:text-[22px] font-black [overflow-wrap:anywhere]">
 					{resultText(item)}
 				</p>
 				<p className="text-[13px] leading-[20px] font-bold [overflow-wrap:anywhere] [word-break:auto-phrase]">

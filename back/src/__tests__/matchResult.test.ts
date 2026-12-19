@@ -2,10 +2,13 @@
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { app } from "../app.js";
-import { deleteFromS3 } from "../db/s3.js";
 import { oneYearAgo, pickRecent } from "../matchResult/recent.js";
 import { cleanDb } from "./setup.js";
 import { registerAndLogin } from "./testHelpers.js";
+
+// ハンドラと同じ経路で S3 関数を参照する。isolate:false では他ファイルが先に
+// db/s3.js を読み込むと、ここで直接 import したものとハンドラが呼ぶものが別物になりうる
+const s3 = () => import("../shared/index.js");
 
 const D = "@match.test";
 const ORIGIN = "http://localhost:3000";
@@ -344,6 +347,7 @@ describe("過去1年の実績（pickRecent / ?period=recent）", () => {
 
 describe("トーナメント表・予選の試合表の画像", () => {
   it("登録・差し替え・取り外しができ、使わなくなった画像はS3から消す", async () => {
+    const { deleteFromS3 } = await s3();
     const cookie = await setupOwner();
     const { id } = await create(cookie);
     const upload = async (kind: string) => {

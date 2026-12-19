@@ -68,6 +68,8 @@ export const AUDIT_ACTIONS: Record<string, string> = {
   "POST /api/match-results": "試合結果を投稿",
   "PATCH /api/match-results/:id": "試合結果を編集",
   "DELETE /api/match-results/:id": "試合結果を削除",
+  "POST /api/match-results/:id/images/:kind": "試合結果の画像を登録",
+  "DELETE /api/match-results/:id/images/:kind": "試合結果の画像を削除",
   "POST /api/gameImg": "試合風景を投稿",
   "PATCH /api/gameImg/:id/:imageId": "試合風景の画像を差し替え",
   "DELETE /api/gameImg/:id": "試合風景を削除",

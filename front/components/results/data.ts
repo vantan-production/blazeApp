@@ -2,6 +2,7 @@
 // ここにはbackに対応するデータが無く、静的に持つしかないものだけを置く
 
 import type { MatchSet } from "@/lib/matchSets";
+import type { TournamentLevel } from "@/lib/tournamentLevel";
 
 /** 前回の試合結果（Figma: last time results 1031:551）。GET /api/match-results の先頭1件 */
 export type LastMatch = {
@@ -9,6 +10,8 @@ export type LastMatch = {
 	tournamentName: string;
 	/** 大会での成績（例: ベスト8）。未登録なら undefined */
 	tournamentResult?: string;
+	/** 大会の規模。全国・東海は大きく見せる */
+	tournamentLevel: TournamentLevel;
 	/** 表示用の試合日（例: 2026/10/4） */
 	date: string;
 	/** <time dateTime> 用の日付（YYYY-MM-DD） */
@@ -20,7 +23,19 @@ export type LastMatch = {
 };
 
 /** 試合結果の一覧ページ用。前回の試合結果と同じ内容に id を付けたもの */
-export type MatchResult = LastMatch & { id: string };
+export type MatchResult = LastMatch & {
+	id: string;
+	/** トーナメント表か予選の試合表があるか（あれば詳細ページへのリンクを出す） */
+	hasTables: boolean;
+};
+
+/** 試合結果の詳細ページ用（GET /api/match-results/:id） */
+export type MatchResultDetail = MatchResult & {
+	/** トーナメント表の画像（署名付きURL） */
+	bracketImage?: string;
+	/** 予選の試合表の画像（署名付きURL） */
+	prelimImage?: string;
+};
 
 /** チーム目標。backに対応するデータが無いため固定文言 */
 export const teamGoal = "勝利を目指して挑戦し続けるチームへ";

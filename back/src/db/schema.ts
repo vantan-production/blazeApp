@@ -230,18 +230,32 @@ export type MatchSetRecord = {
   opponent_score: number;
 };
 
+// 大会の規模
+export const TOURNAMENT_LEVELS = ["national", "tokai", "other"] as const;
+export type TournamentLevel = (typeof TOURNAMENT_LEVELS)[number];
+
 export const matchResults = pgTable("match_results", {
   ...withUpdatedAt,
   // 大会名（例: 〇〇市長杯ドッジボール大会）
   tournament_name: varchar("tournament_name", { length: 100 }).notNull(),
   // 大会での成績（例: ベスト8・準優勝）。未定・不要なら NULL
   tournament_result: varchar("tournament_result", { length: 30 }),
+  // 大会の規模: 'national' 全国大会 | 'tokai' 東海大会 | 'other' その他（既定）。
+  // 全国・東海は公開サイトで大きく表示する
+  tournament_level: varchar("tournament_level", { length: 10 })
+    .$type<TournamentLevel>()
+    .notNull()
+    .default("other"),
   // 試合日（日付のみ。表示順はこの日付の新しい順）
   played_on: date("played_on").notNull(),
   // 対戦相手（任意。決勝・3位決定戦など載せたい試合があるときだけ入れる）。無ければ NULL
   opponent_name: varchar("opponent_name", { length: 50 }),
   // セットごとの得点（対戦相手があるときは1〜3セット、無いときは空配列）
   sets: jsonb("sets").$type<MatchSetRecord[]>().notNull().default([]),
+  // トーナメント表の画像（任意）
+  bracket_img: s3Path("bracket_img"),
+  // 予選の試合表の画像（任意）
+  prelim_img: s3Path("prelim_img"),
   // 登録した管理者（アカウント削除時はNULLになる）
   admin_id: uuid("admin_id").references(() => admin.id, { onDelete: "set null" }),
 });
@@ -710,6 +724,9 @@ export const tournamentResultSchema = optionalStringField(
   VALIDATION_LIMITS.tournamentResult.max,
   "大会成績",
 );
+export const tournamentLevelSchema = z.enum(TOURNAMENT_LEVELS, {
+  message: "大会の種類は「全国大会」「東海大会」「その他」から選んでください。",
+});
 export const opponentNameSchema = optionalStringField(
   VALIDATION_LIMITS.opponentName.max,
   "対戦相手",

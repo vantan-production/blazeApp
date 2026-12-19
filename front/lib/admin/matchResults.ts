@@ -3,6 +3,7 @@
 
 import { z } from "zod";
 import type { MatchOutcome, MatchSet } from "@/lib/matchSets";
+import { TOURNAMENT_LEVELS, type TournamentLevel } from "@/lib/tournamentLevel";
 // 上限値は back の VALIDATION_LIMITS から生成した JSON を使う（npm run sync:validation で再生成される）
 import limits from "@/lib/validation/limits.generated.json";
 
@@ -21,6 +22,10 @@ export type MatchResult = {
 	tournament_name: string;
 	/** 大会での成績（例: ベスト8）。未登録なら null */
 	tournament_result: string | null;
+	tournament_level: TournamentLevel;
+	/** トーナメント表・予選の試合表の画像（署名付きURL）。無ければ null */
+	bracket_img_url: string | null;
+	prelim_img_url: string | null;
 	/** 試合日（YYYY-MM-DD） */
 	played_on: string;
 	/** 対戦相手（任意）。無ければ null */
@@ -43,6 +48,7 @@ export type MatchSetFormValues = {
 export type MatchResultFormValues = {
 	tournamentName: string;
 	tournamentResult: string;
+	tournamentLevel: TournamentLevel;
 	playedOn: string;
 	opponentName: string;
 	/** 対戦相手を入れたときだけ使う（1〜3セット） */
@@ -82,6 +88,7 @@ export const matchResultFormSchema = z
 				limits.tournamentResult.max,
 				`大会成績は${limits.tournamentResult.max}文字以内で入力してください。`,
 			),
+		tournamentLevel: z.enum(TOURNAMENT_LEVELS),
 		playedOn: z
 			.string()
 			.regex(/^\d{4}-\d{2}-\d{2}$/, "試合日を選んでください。"),
@@ -138,6 +145,7 @@ export const emptyMatchSet: MatchSetFormValues = {
 export const emptyMatchResultForm: MatchResultFormValues = {
 	tournamentName: "",
 	tournamentResult: "",
+	tournamentLevel: "other",
 	playedOn: "",
 	opponentName: "",
 	sets: [emptyMatchSet],
@@ -148,6 +156,7 @@ export const toMatchResultForm = (
 ): MatchResultFormValues => ({
 	tournamentName: result.tournament_name,
 	tournamentResult: result.tournament_result ?? "",
+	tournamentLevel: result.tournament_level,
 	playedOn: result.played_on,
 	opponentName: result.opponent_name ?? "",
 	sets:
@@ -168,6 +177,7 @@ export const toMatchResultPayload = (values: MatchResultFormValues) => {
 	return {
 		tournament_name: values.tournamentName.trim(),
 		tournament_result: values.tournamentResult.trim() || null,
+		tournament_level: values.tournamentLevel,
 		played_on: values.playedOn,
 		opponent_name: opponentName || null,
 		sets: opponentName
@@ -197,3 +207,15 @@ export const matchOutcomeLabel: Record<MatchOutcome, string> = {
 	lose: "負け",
 	draw: "引き分け",
 };
+
+/** 試合結果に付けられる画像。kind は back の URL（/images/:kind）と同じ */
+export const MATCH_RESULT_IMAGE_KINDS = ["bracket", "prelim"] as const;
+export type MatchResultImageKind = (typeof MATCH_RESULT_IMAGE_KINDS)[number];
+
+export const matchResultImageLabel: Record<MatchResultImageKind, string> = {
+	bracket: "トーナメント表",
+	prelim: "予選の試合表",
+};
+
+export const matchResultImagePath = (id: string, kind: MatchResultImageKind) =>
+	`/api/match-results/${id}/images/${kind}`;

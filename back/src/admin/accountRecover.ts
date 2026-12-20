@@ -3,8 +3,6 @@ import { hashToken } from "../db/token.js";
 import {
   Hono,
   z,
-  rateLimiter,
-  RedisStore,
   bcrypt,
   eq,
   and,
@@ -14,11 +12,10 @@ import {
   admin,
   emailSchema,
   passwordBaseSchema,
-  redisClient,
 } from "../shared/index.js";
-import { clientIp } from "../utils/monitoring.js";
 import { tokenCookie } from "../utils/authCookie.js";
 import { setAuditUser } from "../utils/auditLog.js";
+import { createAuthRateLimiter } from "../utils/authRateLimit.js";
 
 const app = new Hono();
 
@@ -26,17 +23,7 @@ const app = new Hono();
 const recoverLimiter =
   process.env.NODE_ENV === "test"
     ? (_c: unknown, next: () => Promise<void>) => next()
-    : rateLimiter({
-        windowMs: 60 * 1000,
-        limit: 3,
-        message: "試行回数の上限に達しました。1分後に再試行してください。",
-        // ALB配下では接続元IPが常にALBになるため、X-Forwarded-For から実IPを取る。
-        // 素の接続元IPで数えると、全利用者が1つのバケットを共有してしまう（monitoring.ts参照）
-        keyGenerator: (c) => clientIp(c),
-        store: new RedisStore({
-          sendCommand: (...args: string[]) => redisClient.sendCommand(args),
-        }) as any,
-      });
+    : createAuthRateLimiter("accountRecover");
 
 // タイミング攻撃対策用ダミーハッシュ
 const DUMMY_HASH =

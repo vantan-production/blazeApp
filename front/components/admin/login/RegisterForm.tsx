@@ -40,7 +40,7 @@ const registerErrorMessage = (error: unknown) => {
 		if (error.status === 409)
 			return "このメールアドレスは既に登録されています。";
 		if (error.status === 429)
-			return "1分間に1回しか送信できません。時間をおいて再度お試しください。";
+			return "試行回数の上限に達しました。1分後に再試行してください。";
 	}
 	return "登録に失敗しました。時間をおいて再度お試しください。";
 };

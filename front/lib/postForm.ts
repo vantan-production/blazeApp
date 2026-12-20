@@ -31,6 +31,10 @@ export const postForm = async <T>(
 	formData: FormData,
 	timeout = 10000,
 ): Promise<PostFormSuccess<T>> => {
+	// 見本専用サイトには送信先が無い。送れたと誤解されないよう必ずエラーにする
+	if (endpoint) {
+		throw new ApiError("これは見本のページなので、送信できません。", 503);
+	}
 	const controller = new AbortController();
 	const id = setTimeout(() => controller.abort(), timeout);
 

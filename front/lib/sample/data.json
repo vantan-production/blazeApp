@@ -1,0 +1,290 @@
+{
+	"news-post": [
+		{
+			"id": "d74de814-8fdb-4b32-9e67-c4e8cff52890",
+			"title": "年末年始の練習のお休みについて",
+			"body": "12月28日（月）から1月4日（月）まで、練習はお休みです。\r\n\r\n新年の練習は1月6日（水）から始めます。\r\nけがや体調に気をつけて、楽しい冬休みを過ごしてください。",
+			"category": "お知らせ",
+			"created_at": "2026-12-14T03:00:00.000Z",
+			"img_url": null,
+			"images": []
+		},
+		{
+			"id": "1e75d20a-0719-4769-8d99-b71ebc5c6c08",
+			"title": "西三河冬季大会で準優勝しました",
+			"body": "12月6日（日）に行われた西三河冬季ドッジボール大会で準優勝しました。\r\n\r\n決勝は3セット目までもつれる接戦でした。最後まで声を出し続けた選手たち、朝早くから応援に来てくださった保護者の皆さま、ありがとうございました。",
+			"category": "大会",
+			"created_at": "2026-12-07T03:00:00.000Z",
+			"img_url": "/images/sample/news-post-1.webp",
+			"images": []
+		},
+		{
+			"id": "bd334a37-76a2-4b47-acb8-64ea6acc9dc5",
+			"title": "体験練習の参加者を募集しています",
+			"body": "小学1年生から6年生まで、男女どなたでも参加できます。\r\n\r\n日時：毎週土曜日 18時〜20時\r\n持ち物：体育館シューズ、飲み物、タオル\r\n参加費：無料\r\n\r\nはじめての方も、コーチがボールの持ち方からていねいに教えます。ホームページの「体験申し込み」からお気軽にお申し込みください。",
+			"category": "募集",
+			"created_at": "2026-11-25T03:00:00.000Z",
+			"img_url": "/images/sample/news-post-2.webp",
+			"images": []
+		}
+	],
+	"media": [
+		{
+			"id": "ce9b3271-3e03-41f7-915c-c1e4611e297f",
+			"title": "テレビ番組の取材を受けました",
+			"body": "地元のテレビ局の方が、練習の様子を取材に来てくださいました。\r\n\r\n選手たちははじめは緊張していましたが、いつもどおりの元気な声で練習する姿を撮っていただきました。",
+			"category": "テレビ",
+			"created_at": "2026-11-14T03:00:00.000Z",
+			"img_url": "/images/sample/media-3.webp",
+			"images": []
+		},
+		{
+			"id": "9f9c272e-9a55-4e49-9c03-2410d0cef6ac",
+			"title": "地域の新聞で全国大会準優勝の記事が紹介されました",
+			"body": "全国大会での準優勝について、地域の新聞に取り上げていただきました。\r\n\r\n記事では、週3回の練習の様子と、キャプテンが話した来年への目標が紹介されています。",
+			"category": "新聞",
+			"created_at": "2026-08-20T03:00:00.000Z",
+			"img_url": "/images/sample/media-4.webp",
+			"images": []
+		}
+	],
+	"achievement": [
+		{
+			"id": "8a00bd03-401c-4575-9333-5b091117d0b0",
+			"title": "全国大会 準優勝",
+			"body": "チームとしてはじめて全国大会の決勝まで進みました。予選リーグは3戦全勝、決勝は3セット目までもつれる大接戦でした。\r\n\r\n悔しさの残る準優勝でしたが、最後まであきらめずに戦った選手たちを誇りに思います。",
+			"created_at": "2026-08-16T03:00:00.000Z",
+			"img_url": "/images/sample/achievement-7.webp",
+			"images": [
+				{
+					"id": "1f500756-bb43-4f63-a1a7-8aba50ce0e5a",
+					"url": "/images/sample/achievement-8.webp"
+				}
+			]
+		},
+		{
+			"id": "27f777e3-aac1-40f4-bdf6-8de4b673a5d0",
+			"title": "東海大会 優勝",
+			"body": "東海4県の代表が集まる大会で優勝し、全国大会への出場を決めました。\r\n\r\n準決勝は1セット目を落としてからの逆転勝ちでした。",
+			"created_at": "2026-06-21T03:00:00.000Z",
+			"img_url": "/images/sample/achievement-5.webp",
+			"images": [
+				{
+					"id": "58259c25-daee-4ff5-ac60-0b4e0d696d51",
+					"url": "/images/sample/achievement-6.webp"
+				}
+			]
+		}
+	],
+	"gameImg": [
+		{
+			"id": "2997d8a9-c32a-4334-8546-8961273874cf",
+			"message": "土曜日の練習",
+			"created_at": "2026-12-12T03:00:00.000Z",
+			"img_url": "/images/sample/gameImg-9.webp",
+			"images": [
+				{
+					"id": "9db4dc07-eb8a-4388-b524-9b01fd259961",
+					"url": "/images/sample/gameImg-9.webp"
+				}
+			]
+		},
+		{
+			"id": "6adc10c7-b293-4939-9b3c-a6c56215076b",
+			"message": "保護者の皆さんの応援",
+			"created_at": "2026-12-06T03:00:00.000Z",
+			"img_url": "/images/sample/gameImg-10.webp",
+			"images": [
+				{
+					"id": "bc5e85fb-d5cf-4795-9ceb-e9dc9f7350e7",
+					"url": "/images/sample/gameImg-10.webp"
+				}
+			]
+		},
+		{
+			"id": "d2569327-544e-4e3d-b91c-beb282293adc",
+			"message": "円陣で気合いを入れます",
+			"created_at": "2026-10-18T03:00:00.000Z",
+			"img_url": "/images/sample/gameImg-11.webp",
+			"images": [
+				{
+					"id": "21e8ca60-ed39-447d-98f9-29fa4f0486b3",
+					"url": "/images/sample/gameImg-11.webp"
+				}
+			]
+		},
+		{
+			"id": "3c91ece9-1910-4fc0-9d06-a4daf637f615",
+			"message": "試合前の整列",
+			"created_at": "2026-08-16T03:00:00.000Z",
+			"img_url": "/images/sample/gameImg-12.webp",
+			"images": [
+				{
+					"id": "cdf8a23d-0f60-49e4-96c5-52fa2ab1a6d0",
+					"url": "/images/sample/gameImg-12.webp"
+				}
+			]
+		},
+		{
+			"id": "980d959a-87de-44fc-b506-0ef91a327dc9",
+			"message": "全国大会の会場です",
+			"created_at": "2026-08-15T03:00:00.000Z",
+			"img_url": "/images/sample/gameImg-13.webp",
+			"images": [
+				{
+					"id": "64cbfd4a-0285-4c69-9ce3-7944526e114b",
+					"url": "/images/sample/gameImg-13.webp"
+				}
+			]
+		}
+	],
+	"match-results": [
+		{
+			"id": "f591431d-c0f9-4e06-879f-74a7f485dc5c",
+			"tournament_name": "西三河冬季ドッジボール大会",
+			"tournament_result": "準優勝",
+			"tournament_level": "other",
+			"played_on": "2026-12-06",
+			"opponent_name": "岡崎レッドキャッスル",
+			"sets": [
+				{
+					"our_score": 9,
+					"opponent_score": 7
+				},
+				{
+					"our_score": 6,
+					"opponent_score": 8
+				},
+				{
+					"our_score": 7,
+					"opponent_score": 9
+				}
+			],
+			"created_at": "2026-12-06T03:00:00.000Z",
+			"bracket_img_url": null,
+			"prelim_img_url": null
+		},
+		{
+			"id": "d7e91391-ae5e-43bb-81a6-4be1017bb360",
+			"tournament_name": "東海ブロック秋季大会",
+			"tournament_result": "3位",
+			"tournament_level": "tokai",
+			"played_on": "2026-10-18",
+			"opponent_name": "名古屋キャッスルズ",
+			"sets": [
+				{
+					"our_score": 9,
+					"opponent_score": 8
+				}
+			],
+			"created_at": "2026-10-18T03:00:00.000Z",
+			"bracket_img_url": null,
+			"prelim_img_url": null
+		},
+		{
+			"id": "dc959bbe-4413-4d32-99e3-4a49a3ef47bb",
+			"tournament_name": "全日本ドッジボール選手権 全国大会",
+			"tournament_result": "準優勝",
+			"tournament_level": "national",
+			"played_on": "2026-08-16",
+			"opponent_name": "福岡ストロングス",
+			"sets": [
+				{
+					"our_score": 8,
+					"opponent_score": 7
+				},
+				{
+					"our_score": 6,
+					"opponent_score": 9
+				},
+				{
+					"our_score": 7,
+					"opponent_score": 8
+				}
+			],
+			"created_at": "2026-08-16T03:00:00.000Z",
+			"bracket_img_url": "/images/sample/match-results-14.webp",
+			"prelim_img_url": "/images/sample/match-results-15.webp"
+		},
+		{
+			"id": "98538c32-a89a-46f7-a477-c104940ee220",
+			"tournament_name": "東海小学生ドッジボール大会",
+			"tournament_result": "優勝",
+			"tournament_level": "tokai",
+			"played_on": "2026-06-21",
+			"opponent_name": "豊橋イーグルス",
+			"sets": [
+				{
+					"our_score": 8,
+					"opponent_score": 6
+				},
+				{
+					"our_score": 5,
+					"opponent_score": 7
+				},
+				{
+					"our_score": 9,
+					"opponent_score": 7
+				}
+			],
+			"created_at": "2026-06-21T03:00:00.000Z",
+			"bracket_img_url": "/images/sample/match-results-16.webp",
+			"prelim_img_url": null
+		},
+		{
+			"id": "8a85fd88-eeac-4742-a2cc-4bdcd6e6aa29",
+			"tournament_name": "西尾市長杯ドッジボール大会",
+			"tournament_result": "優勝",
+			"tournament_level": "other",
+			"played_on": "2026-05-10",
+			"opponent_name": "吉良ブルーマリンズ",
+			"sets": [
+				{
+					"our_score": 8,
+					"opponent_score": 5
+				},
+				{
+					"our_score": 9,
+					"opponent_score": 7
+				}
+			],
+			"created_at": "2026-05-10T03:00:00.000Z",
+			"bracket_img_url": null,
+			"prelim_img_url": null
+		},
+		{
+			"id": "004bc02c-c9eb-476d-8fa1-f981dc7daee8",
+			"tournament_name": "西三河ドッジボール交流大会",
+			"tournament_result": "3位",
+			"tournament_level": "other",
+			"played_on": "2026-03-08",
+			"opponent_name": "安城ホワイトベアーズ",
+			"sets": [
+				{
+					"our_score": 9,
+					"opponent_score": 6
+				}
+			],
+			"created_at": "2026-03-08T03:00:00.000Z",
+			"bracket_img_url": null,
+			"prelim_img_url": null
+		},
+		{
+			"id": "1ac78c42-4df5-427a-8c26-a78a93fd1843",
+			"tournament_name": "愛知県秋季ドッジボール大会",
+			"tournament_result": "ベスト8",
+			"tournament_level": "other",
+			"played_on": "2025-12-21",
+			"opponent_name": "豊田クローバーズ",
+			"sets": [
+				{
+					"our_score": 7,
+					"opponent_score": 8
+				}
+			],
+			"created_at": "2025-12-21T03:00:00.000Z",
+			"bracket_img_url": null,
+			"prelim_img_url": null
+		}
+	]
+}

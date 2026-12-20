@@ -2,6 +2,7 @@ import { NewsListItem } from "@/components/ui/NewsListItem";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { API_BASE_URL } from "@/lib/apiClient";
 import { newsDetailPath } from "@/lib/news";
+import { sampleFetch } from "@/lib/sample/fetch";
 
 /** トップに並べるお知らせの件数（Figma: トップページ 978:348 の行数） */
 const LATEST_NEWS_COUNT = 3;
@@ -32,7 +33,7 @@ const jstDateFormatter = new Intl.DateTimeFormat("ja-JP", {
  */
 async function fetchLatestNews(): Promise<NewsApiItem[]> {
 	try {
-		const res = await fetch(`${API_BASE_URL}/api/news-post?page=1`, {
+		const res = await sampleFetch(`${API_BASE_URL}/api/news-post?page=1`, {
 			next: { revalidate: 60 },
 		});
 		if (!res.ok) return [];

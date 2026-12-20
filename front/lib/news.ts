@@ -1,5 +1,6 @@
 import { unstable_rethrow } from "next/navigation";
 import { cache } from "react";
+import { sampleFetch } from "@/lib/sample/fetch";
 import { API_BASE_URL } from "./apiClient";
 import { fetchPaginatedList, type Paginated, pageHref } from "./pagination";
 import { routes } from "./routes";
@@ -111,7 +112,7 @@ export const fetchNewsById = cache(
 	async (id: string): Promise<NewsItem | undefined> => {
 		if (!UUID_PATTERN.test(id)) return undefined;
 		try {
-			const res = await fetch(
+			const res = await sampleFetch(
 				`${API_BASE_URL}/api/news-post/${encodeURIComponent(id)}`,
 				{ cache: "no-store" },
 			);

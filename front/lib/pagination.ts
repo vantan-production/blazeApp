@@ -1,4 +1,5 @@
 import { redirect, unstable_rethrow } from "next/navigation";
+import { sampleFetch } from "@/lib/sample/fetch";
 import { API_BASE_URL } from "./apiClient";
 
 /** back の一覧APIの1ページあたりの件数（back/src/utils/pagination.ts の PAGE_SIZE。固定値） */
@@ -70,7 +71,7 @@ export async function fetchPaginatedList<T>(
 		Object.entries(query).map(([key, value]) => [key, String(value)]),
 	);
 	try {
-		const res = await fetch(`${API_BASE_URL}${endpoint}?${search}`, init);
+		const res = await sampleFetch(`${API_BASE_URL}${endpoint}?${search}`, init);
 		if (!res.ok) {
 			console.error(`${endpoint} の取得に失敗しました（${res.status}）`);
 			return empty;

@@ -7,6 +7,7 @@ import {
 	PAGE_SIZE,
 	type Paginated,
 } from "@/lib/pagination";
+import { sampleFetch } from "@/lib/sample/fetch";
 import type { TournamentLevel } from "@/lib/tournamentLevel";
 import type {
 	Achievement,
@@ -141,7 +142,7 @@ export const getAchievementById = cache(
 	async (id: string): Promise<AchievementDetail | undefined> => {
 		if (!UUID_PATTERN.test(id)) return undefined;
 		try {
-			const res = await fetch(
+			const res = await sampleFetch(
 				`${API_BASE_URL}/api/achievement/${encodeURIComponent(id)}`,
 				{ cache: "no-store" },
 			);
@@ -230,7 +231,7 @@ export const getMediaById = cache(
 	async (id: string): Promise<MediaDetail | undefined> => {
 		if (!UUID_PATTERN.test(id)) return undefined;
 		try {
-			const res = await fetch(
+			const res = await sampleFetch(
 				`${API_BASE_URL}/api/media/${encodeURIComponent(id)}`,
 				{ cache: "no-store" },
 			);
@@ -340,7 +341,7 @@ export async function getRecentResults(): Promise<MatchResult[]> {
 export const getMatchResultById = cache(
 	async (id: string): Promise<MatchResultDetail | undefined> => {
 		if (!UUID_PATTERN.test(id)) return undefined;
-		const res = await fetch(
+		const res = await sampleFetch(
 			`${API_BASE_URL}/api/match-results/${encodeURIComponent(id)}`,
 			{ cache: "no-store" },
 		);

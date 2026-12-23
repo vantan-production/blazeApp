@@ -10,7 +10,7 @@ import {
 	auditActorLabel,
 } from "@/lib/admin/auditLogs";
 import { formatDateTime, requestAdminJson } from "@/lib/admin/users";
-import { API_BASE_URL } from "@/lib/apiClient";
+import { PUBLIC_API_BASE_URL } from "@/lib/apiClient";
 
 const EXPORT_DAYS = [7, 30, 365] as const;
 
@@ -99,7 +99,7 @@ export function AuditLogList() {
 					{EXPORT_DAYS.map((days) => (
 						<a
 							key={days}
-							href={`${API_BASE_URL}/api/admin/audit-logs/export?days=${days}${userId ? `&userId=${userId}` : ""}`}
+							href={`${PUBLIC_API_BASE_URL}/api/admin/audit-logs/export?days=${days}${userId ? `&userId=${userId}` : ""}`}
 							className="text-[14px] leading-[22px] underline transition-opacity hover:opacity-80"
 						>
 							{days === 365 ? "1年分" : `${days}日分`}

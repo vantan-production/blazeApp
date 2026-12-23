@@ -32,6 +32,19 @@
 6. フロント（Vercel）の `NEXT_PUBLIC_API_BASE_URL` を `https://api.example.jp` に変え、再デプロイする。
    バックエンドの `PROD_CORS_ORIGIN` / `PROD_FRONTEND_URL` もフロントの本番ドメインになっているか確認する。
 
+### 確認用サイト（dev）を HTTPS にするまでのつなぎ方
+
+dev の back は HTTP だけなので、`https://nisio-blaze-dev.vercel.app` の画面からは直接つなげない（ブラウザが止める）。
+代わりに、`/api/*` を確認用サイト経由で back に渡す（`front/next.config.ts` の `rewrites`）。
+
+1. Variables に `DEV_API_PROXY_TARGET` を追加する。値は `http://` + `BlazeAppBackendStack-dev` の出力 `LoadBalancerDNS`。
+2. dev のデプロイ（Continuous Deployment）をもう一度動かす。
+
+- 未設定なら、確認用サイトは back につながらない（デプロイは通り、警告が出る）。
+- スタックを作り直すと `LoadBalancerDNS` が変わるので、値も直す。
+- Vercel から back までは暗号化されない。**dev では、本番と違うパスワードとダミーのデータだけを使う。**
+- ブラウザからの通信の接続元 IP が Vercel のものになるため、ログインなどの回数制限は、利用者どうしで共有になることがある。
+
 ## 2. S3 をタスクロールで使う（アクセスキーの廃止）
 
 `back/src/db/s3.ts` は `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` が無ければ ECS タスクロールで S3 を使う（ローカル開発・テストはこれまでどおりキーで動く）。

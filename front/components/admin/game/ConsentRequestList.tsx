@@ -9,6 +9,7 @@ import {
 	consentRequestStatusLabel,
 	formatGameDate,
 } from "@/lib/admin/game";
+import { refreshPublicMatchPhotos } from "@/lib/admin/refreshPublicMatchPhotos";
 import { apiClient } from "@/lib/apiClient";
 import { useToastStore } from "@/lib/store/useToastStore";
 import { GameThumbnail } from "./GameThumbnail";
@@ -97,6 +98,7 @@ export function ConsentRequestList() {
 				method: "PATCH",
 				body: JSON.stringify({ status: action.status }),
 			});
+			if (action.status === "accepted") await refreshPublicMatchPhotos();
 			showToast(
 				action.status === "accepted"
 					? "画像の掲載を取り下げました。"

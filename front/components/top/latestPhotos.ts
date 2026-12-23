@@ -1,3 +1,4 @@
+import { MATCH_PHOTOS_CACHE_TAG } from "@/lib/cacheTags";
 import { fetchPaginatedList } from "@/lib/pagination";
 import type { GalleryPhoto } from "./ActivityGallery";
 
@@ -7,6 +8,11 @@ const LATEST_PHOTO_COUNT = 5;
 // 画像はS3の署名付きURL（有効期限1時間。back/src/db/s3.ts）で返ってくるため、
 // 期限切れのURLを配らないよう再取得間隔はそれより十分短くする（components/results/api.ts と同じ）
 const FETCH_INIT: RequestInit = { next: { revalidate: 300 } };
+
+// 管理画面で試合風景を変えたときに lib/admin/revalidateMatchPhotos.ts がこのタグでキャッシュを捨てる
+const MATCH_PHOTOS_FETCH_INIT: RequestInit = {
+	next: { revalidate: 300, tags: [MATCH_PHOTOS_CACHE_TAG] },
+};
 
 /** 一覧APIの1件のうち、ここで使う項目だけ（ニュース・メディア・実績はメイン画像を img_url で返す） */
 type ImagePostResponse = {
@@ -52,7 +58,11 @@ export async function getLatestPhotos(): Promise<GalleryPhoto[]> {
 			{ page: 1 },
 			FETCH_INIT,
 		),
-		fetchPaginatedList<GameResponse>("/api/gameImg", { page: 1 }, FETCH_INIT),
+		fetchPaginatedList<GameResponse>(
+			"/api/gameImg",
+			{ page: 1 },
+			MATCH_PHOTOS_FETCH_INIT,
+		),
 	]);
 
 	const fromPosts = (items: ImagePostResponse[]): PhotoCandidate[] =>

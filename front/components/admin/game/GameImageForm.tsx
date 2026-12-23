@@ -12,6 +12,7 @@ import {
 } from "@/components/admin/AdminTextField";
 import { sendFormData, toErrorMessage } from "@/lib/admin/api";
 import { type FieldErrors, validateForm } from "@/lib/admin/form";
+import { refreshPublicMatchPhotos } from "@/lib/admin/refreshPublicMatchPhotos";
 import { adminRoutes } from "@/lib/admin/routes";
 import { useToastStore } from "@/lib/store/useToastStore";
 import { VALIDATION_LIMITS } from "@/lib/validation/limits";
@@ -88,6 +89,7 @@ export function GameImageForm() {
 		setPending(true);
 		try {
 			await sendFormData("/api/gameImg", formData);
+			await refreshPublicMatchPhotos();
 			showToast(
 				consentConfirmed
 					? "試合風景を投稿しました。"

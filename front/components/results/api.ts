@@ -1,7 +1,10 @@
 import { unstable_rethrow } from "next/navigation";
 import { cache } from "react";
 import { API_BASE_URL } from "@/lib/apiClient";
-import { MATCH_RESULTS_CACHE_TAG } from "@/lib/cacheTags";
+import {
+	MATCH_PHOTOS_CACHE_TAG,
+	MATCH_RESULTS_CACHE_TAG,
+} from "@/lib/cacheTags";
 import {
 	fetchPaginatedList,
 	PAGE_SIZE,
@@ -27,6 +30,11 @@ const FETCH_INIT: RequestInit = { next: { revalidate: 300 } };
 // lib/admin/revalidateMatchResults.ts がこのタグでキャッシュを捨て、すぐ最新を出す
 const MATCH_RESULTS_FETCH_INIT: RequestInit = {
 	next: { revalidate: 300, tags: [MATCH_RESULTS_CACHE_TAG] },
+};
+
+// 管理画面で試合風景を変えたときに lib/admin/revalidateMatchPhotos.ts がこのタグでキャッシュを捨てる
+const MATCH_PHOTOS_FETCH_INIT: RequestInit = {
+	next: { revalidate: 300, tags: [MATCH_PHOTOS_CACHE_TAG] },
 };
 
 /** 画像が未登録の実績に出す代替画像 */
@@ -182,7 +190,7 @@ export async function getMatchPostsPage(
 	const result = await fetchPaginatedList<GameResponse>(
 		"/api/gameImg",
 		{ page },
-		FETCH_INIT,
+		MATCH_PHOTOS_FETCH_INIT,
 	);
 	return mapItems(result, (game) => ({
 		id: game.id,

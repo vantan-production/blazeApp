@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Noto_Sans_JP, Savate } from "next/font/google";
 import { PcFrame } from "@/components/layout/PcFrame";
+import { SiteAnalytics } from "@/components/layout/SiteAnalytics";
 import "./globals.css";
 
 // 文字は Noto Sans JP にそろえる。Savate は英字の飾りラベル（TEAM・WIN など）だけに使う
@@ -34,6 +35,7 @@ export default function RootLayout({
 			<body className="min-h-full flex flex-col font-sans">
 				<PcFrame />
 				{children}
+				<SiteAnalytics />
 			</body>
 		</html>
 	);

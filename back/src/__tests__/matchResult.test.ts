@@ -399,6 +399,54 @@ describe("トーナメント表・予選の試合表の画像", () => {
     expect(deleteFromS3).toHaveBeenCalledTimes(1);
   });
 
+  it("保存後に画像URLを作れなくても、登録・更新・取り外しは成功として返す", async () => {
+    const { getPresignedDownloadUrl } = await s3();
+    const cookie = await setupOwner();
+    const { id } = await create(cookie);
+    const path = `/api/match-results/${id}`;
+    const upload = (kind: string) =>
+      app.request(`${path}/images/${kind}`, {
+        method: "POST",
+        headers: { Cookie: cookie, Origin: ORIGIN },
+        body: imageForm(),
+      });
+    expect((await upload("prelim")).status).toBe(200);
+
+    const sign = vi.mocked(getPresignedDownloadUrl);
+    const original = sign.getMockImplementation();
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    sign.mockRejectedValue(new Error("署名に失敗"));
+    try {
+      const responses = [
+        await upload("bracket"),
+        await app.request(path, {
+          method: "PATCH",
+          headers: json(cookie),
+          body: JSON.stringify({ tournament_name: "変更後の大会" }),
+        }),
+        await app.request(`${path}/images/bracket`, {
+          method: "DELETE",
+          headers: { Cookie: cookie, Origin: ORIGIN },
+        }),
+      ];
+      for (const res of responses) {
+        expect(res.status).toBe(200);
+        const { data } = (await res.json()) as { data: Record<string, string | null> };
+        expect(data.prelim_img_url).toBeNull();
+      }
+      expect(log).toHaveBeenCalled();
+    } finally {
+      sign.mockImplementation(original!);
+      log.mockRestore();
+    }
+
+    const detail = await app.request(path);
+    const { data } = (await detail.json()) as { data: Record<string, string | null> };
+    expect(data.tournament_name).toBe("変更後の大会");
+    expect(data.bracket_img_url).toBeNull();
+    expect(data.prelim_img_url).toContain("prelim-");
+  });
+
   it("未ログインは 401、画像以外・画像なしは 400、知らない種類・無い試合結果は 404", async () => {
     const cookie = await setupOwner();
     const { id } = await create(cookie);

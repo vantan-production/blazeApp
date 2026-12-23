@@ -13,6 +13,8 @@ type Props = {
 	/** 登録済みの画像を外すか */
 	removed: boolean;
 	onRemovedChange: (removed: boolean) => void;
+	/** 保存中は true。途中で選び直した画像が、保存の完了時に消えるのを防ぐ */
+	disabled: boolean;
 };
 
 /** トーナメント表・予選の試合表の画像欄。登録済みなら今の画像を見せ、差し替えるか外すかを選べる */
@@ -24,6 +26,7 @@ export function MatchResultImageField({
 	onFilesChange,
 	removed,
 	onRemovedChange,
+	disabled,
 }: Props) {
 	const showCurrent = currentUrl !== null && files.length === 0 && !removed;
 
@@ -47,12 +50,14 @@ export function MatchResultImageField({
 				accept="image/*"
 				files={files}
 				onChange={onFilesChange}
+				disabled={disabled}
 			/>
 			{currentUrl !== null && files.length === 0 && (
 				<button
 					type="button"
 					onClick={() => onRemovedChange(!removed)}
-					className="self-end text-[12px] leading-[22px] text-brand-white underline"
+					disabled={disabled}
+					className="self-end text-[12px] leading-[22px] text-brand-white underline disabled:opacity-50"
 				>
 					{removed ? "画像を外すのをやめる" : "この画像を外す"}
 				</button>

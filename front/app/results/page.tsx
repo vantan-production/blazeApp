@@ -66,7 +66,15 @@ export default async function ResultsPage() {
 							<MajorResults items={majorResults} />
 						</ResultSection>
 					)}
-					<ResultSection title="前回の試合結果">
+					{/* 試合結果の一覧へのリンクは下の「過去1年の実績」に出す。そちらが出ないときだけ、ここに出す */}
+					<ResultSection
+						title="前回の試合結果"
+						moreHref={
+							lastMatch && recentResults.length === 0
+								? routes.resultsMatches
+								: undefined
+						}
+					>
 						{lastMatch ? (
 							<MatchResultCard match={lastMatch} />
 						) : (

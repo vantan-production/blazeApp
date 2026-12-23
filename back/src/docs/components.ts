@@ -191,6 +191,18 @@ export const components: JsonSchema = {
       },
     },
 
+    RecentPagination: {
+      type: "object",
+      description:
+        "ページ送りの無い一覧（period=recent）のページネーション情報。全件を1ページで返すため、limit は返した件数になる（0件なら1）",
+      properties: {
+        page: { type: "integer", const: 1 },
+        limit: { type: "integer", minimum: 1 },
+        total: { type: "integer" },
+        totalPages: { type: "integer" },
+      },
+    },
+
     AdminUser: {
       type: "object",
       properties: {

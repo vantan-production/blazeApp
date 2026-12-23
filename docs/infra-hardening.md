@@ -38,9 +38,10 @@ dev の back は HTTP だけなので、`https://nisio-blaze-dev.vercel.app` の
 代わりに、`/api/*` を確認用サイト経由で back に渡す（`front/next.config.ts` の `rewrites`）。
 
 1. Variables に `DEV_API_PROXY_TARGET` を追加する。値は `http://` + `BlazeAppBackendStack-dev` の出力 `LoadBalancerDNS`。
-2. dev のデプロイ（Continuous Deployment）をもう一度動かす。
+2. Variables に `DEV_FRONTEND_URL` が無ければ追加する。値は `https://nisio-blaze-dev.vercel.app`。
+3. dev のデプロイ（Continuous Deployment）をもう一度動かす。
 
-- 未設定なら、確認用サイトは back につながらない（デプロイは通り、警告が出る）。
+- どちらかが未設定なら、確認用サイトは back につながらない（デプロイは通り、警告が出る）。
 - スタックを作り直すと `LoadBalancerDNS` が変わるので、値も直す。
 - Vercel から back までは暗号化されない。**dev では、本番と違うパスワードとダミーのデータだけを使う。**
 - ブラウザからの通信の接続元 IP が Vercel のものになるため、ログインなどの回数制限は、利用者どうしで共有になることがある。

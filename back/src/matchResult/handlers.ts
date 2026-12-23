@@ -55,15 +55,28 @@ const toResponse = async ({ bracket_img, prelim_img, ...row }: Row) => ({
   admin_name: row.admin_name ?? "元管理者",
 });
 
+/** 画像URLを作る。DBの変更は済んでいるので、作れなくても利用者の操作は成功として扱い、URLは null にする */
+const toMediaUrlOrNull = async (path: string | null): Promise<string | null> => {
+  try {
+    return await toMediaUrl(path);
+  } catch (err) {
+    console.error("試合結果の画像URLを作れませんでした", err);
+    return null;
+  }
+};
+
 /** 作成・更新の応答。admin_name は持たない */
 const toSavedResponse = async ({
   bracket_img,
   prelim_img,
   ...row
-}: typeof matchResults.$inferSelect) => ({
-  ...row,
-  ...(await toImageUrls({ bracket_img, prelim_img })),
-});
+}: typeof matchResults.$inferSelect) => {
+  const [bracket_img_url, prelim_img_url] = await Promise.all([
+    toMediaUrlOrNull(bracket_img),
+    toMediaUrlOrNull(prelim_img),
+  ]);
+  return { ...row, bracket_img_url, prelim_img_url };
+};
 
 /** 過去1年の試合結果。RECENT_MIN 件に満たなければさかのぼって補う。まだ来ていない日付の大会は含めない */
 async function selectRecent(): Promise<Row[]> {

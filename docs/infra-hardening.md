@@ -55,6 +55,15 @@ dev の back は HTTP だけなので、`https://nisio-blaze-dev.vercel.app` の
 2. 管理画面で画像付きの投稿・表示・削除ができることを確かめる。
 3. 問題なければ、シークレット `blazeapp/backend-{stage}` から `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_S3_BUCKET` を消し、そのアクセスキーを IAM で無効化 → 削除する。
 
+### 写真をサイトに表示するための設定（front）
+
+`next/image` は、許可した S3 バケットの写真だけを表示する（`front/next.config.ts` の `remotePatterns`）。
+バケット名は front のビルド時に読むため、Variables に `PROD_IMAGE_BUCKET` / `DEV_IMAGE_BUCKET` を登録する（値は back が使うバケット名と同じ）。
+
+- 未設定だと、投稿と保存はできても、写真がサイトに表示されない（デプロイは通り、警告が出る）。
+- 値を変えたら、front をデプロイし直すまで反映されない。
+- 上の `STORAGE_BUCKET` とは別の設定。`STORAGE_BUCKET` を登録すると、back の S3 の認証方法が切り替わる。
+
 ## 3. DB の定期バックアップ（pg_dump）
 
 `infra/backup/backup.sh` を ECS のスケジュールタスクとして **毎時00分** に動かす。

@@ -364,6 +364,7 @@ export function MatchResultForm({ result }: Props) {
 						currentUrl={currentUrls[kind]}
 						files={images[kind].files}
 						removed={images[kind].removed}
+						disabled={pending}
 						onFilesChange={(files) =>
 							setImages((prev) => ({
 								...prev,

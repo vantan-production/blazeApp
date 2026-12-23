@@ -18,6 +18,8 @@ type Props = {
 	name?: string;
 	/** 外部の <label htmlFor> から選択ダイアログを開きたい場合に指定する */
 	id?: string;
+	/** 送信中など、選び直しと解除をさせたくないときに true */
+	disabled?: boolean;
 };
 
 /**
@@ -34,6 +36,7 @@ export function AdminFilePicker({
 	error,
 	name,
 	id: idProp,
+	disabled = false,
 }: Props) {
 	const generatedId = useId();
 	const id = idProp ?? generatedId;
@@ -69,7 +72,7 @@ export function AdminFilePicker({
 		<div className="flex w-full flex-col">
 			<label
 				htmlFor={id}
-				className={`relative flex w-full cursor-pointer items-center justify-center overflow-hidden rounded-[10px] border-[0.3px] border-black bg-brand-white text-[12px] leading-[22px] font-medium focus-within:ring-1 focus-within:ring-brand-blue ${height === 200 ? "h-[200px]" : "h-[90px]"}`}
+				className={`relative flex w-full cursor-pointer has-disabled:cursor-not-allowed has-disabled:opacity-50 items-center justify-center overflow-hidden rounded-[10px] border-[0.3px] border-black bg-brand-white text-[12px] leading-[22px] font-medium focus-within:ring-1 focus-within:ring-brand-blue ${height === 200 ? "h-[200px]" : "h-[90px]"}`}
 			>
 				{!hasFiles && (
 					<span className="text-[rgba(80,80,80,0.4)]">{placeholder}</span>
@@ -99,6 +102,7 @@ export function AdminFilePicker({
 					type="file"
 					accept={accept}
 					multiple={multiple}
+					disabled={disabled}
 					aria-label={placeholder}
 					className="sr-only"
 					onChange={(event) =>
@@ -110,7 +114,8 @@ export function AdminFilePicker({
 				<button
 					type="button"
 					onClick={() => onChange([])}
-					className="mt-1 self-end text-[12px] leading-[22px] text-brand-white underline"
+					disabled={disabled}
+					className="mt-1 self-end text-[12px] leading-[22px] text-brand-white underline disabled:opacity-50"
 				>
 					選択を解除
 				</button>

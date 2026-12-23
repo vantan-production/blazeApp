@@ -6,7 +6,7 @@ import {
   formBody,
   itemResponse,
   jsonBody,
-  listResponse,
+  jsonResponse,
   messageResponse,
   mutationResponse,
   pageParam,
@@ -91,7 +91,16 @@ export const matchResultPaths: Paths = {
         },
       ],
       responses: {
-        "200": listResponse("取得成功", ITEM),
+        "200": jsonResponse("取得成功", {
+          data: { type: "array", items: { $ref: ITEM } },
+          pagination: {
+            description: "通常は Pagination、period=recent のときは RecentPagination",
+            anyOf: [
+              { $ref: "#/components/schemas/Pagination" },
+              { $ref: "#/components/schemas/RecentPagination" },
+            ],
+          },
+        }),
       },
     },
     post: {

@@ -30,6 +30,11 @@ export function achievementDetailPath(id: string): string {
 	return `${routes.resultsAchievements}/${id}`;
 }
 
+/** 試合結果の詳細ページ（トーナメント表・予選の試合表を見られる） */
+export function matchResultDetailPath(id: string): string {
+	return `${routes.resultsMatches}/${id}`;
+}
+
 /** メディア情報の詳細ページ（メディア情報セクション・一覧のカードから開く） */
 export function mediaDetailPath(id: string): string {
 	return `${routes.resultsMedia}/${id}`;

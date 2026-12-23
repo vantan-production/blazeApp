@@ -3,8 +3,6 @@ import { hashToken } from "../db/token.js";
 import {
   Hono,
   z,
-  rateLimiter,
-  RedisStore,
   bcrypt,
   eq,
 } from "../index.js";
@@ -13,11 +11,11 @@ import {
   admin,
   emailSchema,
   passwordBaseSchema,
-  redisClient,
 } from "../shared/index.js";
-import { clientIp, setSecurityActor } from "../utils/monitoring.js";
+import { setSecurityActor } from "../utils/monitoring.js";
 import { setAuditUser } from "../utils/auditLog.js";
 import { tokenCookie } from "../utils/authCookie.js";
+import { createAuthRateLimiter } from "../utils/authRateLimit.js";
 
 // タイミング攻撃対策用のダミーハッシュ（ユーザーが存在しない場合に使用）
 // bcrypt.compareが必ず失敗する正規の60文字ハッシュ。形式が不正だとエラーになるため実在するハッシュを使用
@@ -30,17 +28,7 @@ const app = new Hono();
 const loginLimiter =
   process.env.NODE_ENV === "test"
     ? (_c: unknown, next: () => Promise<void>) => next()
-    : rateLimiter({
-        windowMs: 60 * 1000,
-        limit: 5,
-        message: "ログイン試行回数の上限に達しました、1分後に再試行してください。",
-        // ALB配下では接続元IPが常にALBになるため、X-Forwarded-For から実IPを取る。
-        // 素の接続元IPで数えると、全利用者が1つのバケットを共有してしまう（monitoring.ts参照）
-        keyGenerator: (c) => clientIp(c),
-        store: new RedisStore({
-          sendCommand: (...args: string[]) => redisClient.sendCommand(args),
-        }) as any,
-      });
+    : createAuthRateLimiter("login");
 
 app.post("/api/admin/login", loginLimiter, async (c) => {
   // ログイン用スキーマ（名前・パスワード確認は不要）

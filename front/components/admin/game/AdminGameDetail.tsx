@@ -12,6 +12,7 @@ import {
 	type GamePost,
 	gameConsentLabel,
 } from "@/lib/admin/game";
+import { refreshPublicMatchPhotos } from "@/lib/admin/refreshPublicMatchPhotos";
 import { adminGameMosaicPath, adminRoutes } from "@/lib/admin/routes";
 import { ApiError, apiClient } from "@/lib/apiClient";
 import { useToastStore } from "@/lib/store/useToastStore";
@@ -64,6 +65,7 @@ export function AdminGameDetail({ id }: Props) {
 				method: "PATCH",
 				body: JSON.stringify({ consent_status: consentStatus }),
 			});
+			await refreshPublicMatchPhotos();
 			setPost((prev) =>
 				prev
 					? {
@@ -88,6 +90,7 @@ export function AdminGameDetail({ id }: Props) {
 		setDeleting(true);
 		try {
 			await apiClient(`/api/gameImg/${id}`, { method: "DELETE" });
+			await refreshPublicMatchPhotos();
 			showToast("試合風景を削除しました。");
 			router.push(adminRoutes.game);
 		} catch (err) {

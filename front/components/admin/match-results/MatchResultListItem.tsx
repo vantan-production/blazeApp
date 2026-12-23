@@ -7,6 +7,7 @@ import {
 } from "@/lib/admin/matchResults";
 import { adminMatchResultEditPath } from "@/lib/admin/routes";
 import { summarizeSets } from "@/lib/matchSets";
+import { tournamentLevelLabel } from "@/lib/tournamentLevel";
 
 type Props = {
 	result: MatchResult;
@@ -33,6 +34,11 @@ export function MatchResultListItem({ result }: Props) {
 				>
 					{formatPlayedOn(result.played_on)}
 				</time>
+				{result.tournament_level !== "other" && (
+					<span className="self-start rounded-full bg-brand-red px-3 py-[2px] text-[12px] leading-[18px] font-bold">
+						{tournamentLevelLabel[result.tournament_level]}
+					</span>
+				)}
 				<p className="text-[18px] leading-[26px] tracking-[1px] break-all">
 					{result.tournament_name}
 					{result.tournament_result && (

@@ -11,8 +11,7 @@ export const metadata = {
 };
 
 type VerifyResult =
-	| { ok: true; invitation: Invitation }
-	| { ok: false; message: string };
+	{ ok: true; invitation: Invitation } | { ok: false; message: string };
 
 /**
  * 招待トークンが使えるかを back に確認する（GET /api/admin/invitations/verify、認証不要）。

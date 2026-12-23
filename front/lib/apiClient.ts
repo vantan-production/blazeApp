@@ -7,7 +7,9 @@ type RequestConfig = RequestInit & {
 
 // backのベースURL。Server Component側（front/lib/auth.ts）とも共有する単一の定義元。
 // サーバー側で動くときは API_INTERNAL_BASE_URL を優先する（docker compose ではコンテナ内の localhost が back を指さないため）
-const PUBLIC_API_BASE_URL =
+// リンクの href など、ブラウザが開くURLには PUBLIC_API_BASE_URL を使う
+// （API_BASE_URL だと、サーバー側で描画したときに内部向けのURLが画面に残る）
+export const PUBLIC_API_BASE_URL =
 	process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
 export const API_BASE_URL =
 	typeof window === "undefined"

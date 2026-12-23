@@ -60,8 +60,32 @@ jobs:
       - name: Pull Vercel Environment Information
         run: vercel pull --yes --environment=${{ env.VERCEL_ENV }} --token=${{ secrets.VERCEL_TOKEN }}
 
+      # dev の back は HTTP だけなので、確認用サイト経由で /api をつなぐ（front/next.config.ts 参照）。
+      # main では接続先を渡さない。空文字でも渡すと Vercel 側の値より優先され、本番の接続先が消えてしまう。
+      # 写真の保存先（IMAGE_BUCKET）は next/image の許可に使うため、main と dev の両方で渡す。
+      # back 用の STORAGE_BUCKET とは別の名前にする（登録すると back の S3 の認証方法まで切り替わるため）
       - name: Build Project Artifacts
-        run: vercel build ${{ github.ref_name == 'main' && '--prod' || '' }} --token=${{ secrets.VERCEL_TOKEN }}
+        env:
+          DEV_API_PROXY_TARGET: ${{ vars.DEV_API_PROXY_TARGET }}
+          DEV_FRONTEND_URL: ${{ vars.DEV_FRONTEND_URL }}
+          DEV_IMAGE_BUCKET: ${{ vars.DEV_IMAGE_BUCKET }}
+          PROD_IMAGE_BUCKET: ${{ vars.PROD_IMAGE_BUCKET }}
+        run: |
+          if [ "$GITHUB_REF_NAME" = main ]; then image_bucket="$PROD_IMAGE_BUCKET"; else image_bucket="$DEV_IMAGE_BUCKET"; fi
+          if [ -n "$image_bucket" ]; then
+            export AWS_S3_BUCKET="$image_bucket"
+          else
+            echo "::warning::IMAGE_BUCKET が未設定のため、投稿した写真がサイトに表示されない可能性があります"
+          fi
+          if [ "$GITHUB_REF_NAME" != main ]; then
+            if [ -n "$DEV_API_PROXY_TARGET" ] && [ -n "$DEV_FRONTEND_URL" ]; then
+              export API_PROXY_TARGET="$DEV_API_PROXY_TARGET"
+              export NEXT_PUBLIC_API_BASE_URL="$DEV_FRONTEND_URL"
+            else
+              echo "::warning::DEV_API_PROXY_TARGET か DEV_FRONTEND_URL が未設定のため、確認用サイトは back につながりません"
+            fi
+          fi
+          vercel build ${{ github.ref_name == 'main' && '--prod' || '' }} --token=${{ secrets.VERCEL_TOKEN }}
 
       - name: Deploy Project Artifacts to Vercel
         id: deploy

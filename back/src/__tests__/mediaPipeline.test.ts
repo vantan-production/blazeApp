@@ -23,6 +23,7 @@ import {
 	validateFileSize,
 	validateMultipleFiles,
 	validateRawFileSize,
+	TABLE_MAX_EDGE,
 } from "../utils/media.js";
 
 ffmpeg.setFfmpegPath(ffmpegPath);
@@ -183,6 +184,20 @@ describe("compressImage", () => {
 
 		expect(meta.width).toBeLessThanOrEqual(1920);
 		expect(meta.height).toBeLessThanOrEqual(1920);
+	});
+
+	it("長辺の上限を渡すと、その大きさまで残す（トーナメント表）", async () => {
+		const src = await sharp({
+			create: { width: 5000, height: 2500, channels: 3, background: "white" },
+		})
+			.png()
+			.toBuffer();
+
+		const meta = await sharp(
+			(await compressImage(src, TABLE_MAX_EDGE)).data,
+		).metadata();
+
+		expect([meta.width, meta.height]).toEqual([4096, 2048]);
 	});
 
 	it("1920px以下の画像は拡大されない", async () => {

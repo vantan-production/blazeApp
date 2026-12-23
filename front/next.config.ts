@@ -6,6 +6,10 @@ import type { NextConfig } from "next";
 const s3Bucket = process.env.AWS_S3_BUCKET;
 const isDev = process.env.NODE_ENV === "development";
 
+// 確認用サイト（dev）専用。back が HTTP しか受け付けないため、https の画面からは直接つなげない。
+// 設定すると /api/* をこのサイト経由で back に渡す。ビルド時に読まれる（deploy.yml が dev のときだけ渡す）
+const apiProxyTarget = process.env.API_PROXY_TARGET?.replace(/\/+$/, "");
+
 const nextConfig: NextConfig = {
 	// ホームディレクトリ直下に無関係なpackage-lock.jsonがあり、Turbopackがそれを
 	// ワークスペースルートと誤認識してビルドが不安定になるため明示的に固定する。
@@ -52,6 +56,15 @@ const nextConfig: NextConfig = {
 			{ source: "/news/:id", destination: "/notice/:id", permanent: true },
 		];
 	},
+	async rewrites() {
+		if (!apiProxyTarget) return [];
+		return [
+			{ source: "/api/:path*", destination: `${apiProxyTarget}/api/:path*` },
+		];
+	},
+	// サーバー側の通信は back に直接つなぐ（サイトのURLは Vercel の保護で弾かれるため）。
+	// lib/apiClient.ts がサーバー側だけで読む
+	env: apiProxyTarget ? { API_INTERNAL_BASE_URL: apiProxyTarget } : {},
 	experimental: {
 		// app/unauthorized.tsx（401ページ）を unauthorized() で表示するために必要
 		authInterrupts: true,

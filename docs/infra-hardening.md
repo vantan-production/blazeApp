@@ -32,6 +32,19 @@
 6. フロント（Vercel）の `NEXT_PUBLIC_API_BASE_URL` を `https://api.example.jp` に変え、再デプロイする。
    バックエンドの `PROD_CORS_ORIGIN` / `PROD_FRONTEND_URL` もフロントの本番ドメインになっているか確認する。
 
+### 確認用サイト（dev）を HTTPS にするまでのつなぎ方
+
+dev の back は HTTP だけなので、`https://nisio-blaze-dev.vercel.app` の画面からは直接つなげない（ブラウザが止める）。
+代わりに、`/api/*` を確認用サイト経由で back に渡す（`front/next.config.ts` の `rewrites`）。
+
+1. Variables に `DEV_API_PROXY_TARGET` を追加する。値は `http://` + `BlazeAppBackendStack-dev` の出力 `LoadBalancerDNS`。
+2. dev のデプロイ（Continuous Deployment）をもう一度動かす。
+
+- 未設定なら、確認用サイトは back につながらない（デプロイは通り、警告が出る）。
+- スタックを作り直すと `LoadBalancerDNS` が変わるので、値も直す。
+- Vercel から back までは暗号化されない。**dev では、本番と違うパスワードとダミーのデータだけを使う。**
+- ブラウザからの通信の接続元 IP が Vercel のものになるため、ログインなどの回数制限は、利用者どうしで共有になることがある。
+
 ## 2. S3 をタスクロールで使う（アクセスキーの廃止）
 
 `back/src/db/s3.ts` は `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` が無ければ ECS タスクロールで S3 を使う（ローカル開発・テストはこれまでどおりキーで動く）。
@@ -41,6 +54,15 @@
    - シークレットのアクセスキーとバケット名はコンテナに渡らなくなる。
 2. 管理画面で画像付きの投稿・表示・削除ができることを確かめる。
 3. 問題なければ、シークレット `blazeapp/backend-{stage}` から `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_S3_BUCKET` を消し、そのアクセスキーを IAM で無効化 → 削除する。
+
+### 写真をサイトに表示するための設定（front）
+
+`next/image` は、許可した S3 バケットの写真だけを表示する（`front/next.config.ts` の `remotePatterns`）。
+バケット名は front のビルド時に読むため、Variables に `PROD_IMAGE_BUCKET` / `DEV_IMAGE_BUCKET` を登録する（値は back が使うバケット名と同じ）。
+
+- 未設定だと、投稿と保存はできても、写真がサイトに表示されない（デプロイは通り、警告が出る）。
+- 値を変えたら、front をデプロイし直すまで反映されない。
+- 上の `STORAGE_BUCKET` とは別の設定。`STORAGE_BUCKET` を登録すると、back の S3 の認証方法が切り替わる。
 
 ## 3. DB の定期バックアップ（pg_dump）
 

@@ -1,11 +1,17 @@
 // 試合結果API 統合テスト
 
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { app } from "../app.js";
+import { recentRange } from "../matchResult/recent.js";
 import { cleanDb } from "./setup.js";
 import { registerAndLogin } from "./testHelpers.js";
 
+// ハンドラと同じ経路で S3 関数を参照する。isolate:false では他ファイルが先に
+// db/s3.js を読み込むと、ここで直接 import したものとハンドラが呼ぶものが別物になりうる
+const s3 = () => import("../shared/index.js");
+
 const D = "@match.test";
+const ORIGIN = "http://localhost:3000";
 
 beforeEach(async () => {
   await cleanDb();
@@ -68,10 +74,12 @@ describe("POST /api/match-results", () => {
     expect(detail.status).toBe(200);
   });
 
-  it("大会成績は省略・空文字なら null で保存する", async () => {
+  it("大会成績は省略・空文字・null なら null で保存する", async () => {
     const cookie = await setupOwner();
     expect((await create(cookie, { tournament_result: undefined })).tournament_result).toBeNull();
     expect((await create(cookie, { tournament_result: "" })).tournament_result).toBeNull();
+    // 管理画面のフォームは、空欄を null で送る
+    expect((await create(cookie, { tournament_result: null })).tournament_result).toBeNull();
   });
 
   it("対戦相手は任意で、省略・空文字・null なら対戦相手なし（得点も空）で保存する", async () => {
@@ -247,5 +255,160 @@ describe("DELETE /api/match-results/:id", () => {
 
     const detail = await app.request(`/api/match-results/${created.id}`);
     expect(detail.status).toBe(404);
+  });
+});
+
+// 1×1 の PNG（sharp が読める最小の画像）
+const PNG_1X1 = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+  "base64",
+);
+const imageForm = (name = "bracket.png") => {
+  const form = new FormData();
+  form.append("image", new File([PNG_1X1], name, { type: "image/png" }));
+  return form;
+};
+
+describe("大会の種類（tournament_level）", () => {
+  it("省略すると other になり、決まった値以外は 400", async () => {
+    const cookie = await setupOwner();
+    expect(await create(cookie)).toMatchObject({ tournament_level: "other" });
+    const res = await app.request("/api/match-results", {
+      method: "POST",
+      headers: json(cookie),
+      body: JSON.stringify({ ...validBody, tournament_level: "world" }),
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it("?level=major は全国・東海だけを、日付が古くても全国を先にして返す", async () => {
+    const cookie = await setupOwner();
+    await create(cookie, { tournament_name: "市大会" });
+    await create(cookie, {
+      tournament_name: "東海",
+      tournament_level: "tokai",
+      played_on: "2026-09-01",
+    });
+    await create(cookie, {
+      tournament_name: "全国",
+      tournament_level: "national",
+      played_on: "2024-08-01",
+    });
+    const res = await app.request("/api/match-results?level=major");
+    const body = (await res.json()) as { data: MatchResult[]; pagination: { total: number } };
+    expect(body.data.map((r) => r.tournament_name)).toEqual(["全国", "東海"]);
+    expect(body.pagination.total).toBe(2);
+  });
+
+  it("更新で種類だけを変えられる", async () => {
+    const cookie = await setupOwner();
+    const { id } = await create(cookie);
+    const res = await app.request(`/api/match-results/${id}`, {
+      method: "PATCH",
+      headers: json(cookie),
+      body: JSON.stringify({ tournament_level: "national" }),
+    });
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { data: unknown }).data).toMatchObject({
+      tournament_level: "national",
+      tournament_name: validBody.tournament_name,
+    });
+  });
+});
+
+describe("過去1年の実績（?period=recent）", () => {
+  /** 日本時間の今日から days 日後（負なら前）の日付 */
+  const dayFromToday = (days: number) => {
+    const date = new Date(`${recentRange().today}T00:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+  };
+  const recentDates = async () => {
+    const res = await app.request("/api/match-results?period=recent");
+    expect(res.status).toBe(200);
+    return ((await res.json()) as { data: MatchResult[] }).data.map((r) => r.played_on);
+  };
+
+  it("範囲は日本時間の今日から数える。2月29日の1年前は2月28日にする", () => {
+    // UTC では 12/18、日本時間では 12/19
+    expect(recentRange(new Date("2026-12-18T15:30:00Z"))).toEqual({
+      since: "2025-12-19",
+      today: "2026-12-19",
+    });
+    expect(recentRange(new Date("2028-02-29T03:00:00Z")).since).toBe("2027-02-28");
+  });
+
+  it("過去1年に5件以上あれば全件を返し、1年より前とまだ来ていない日付は出さない", async () => {
+    const cookie = await setupOwner();
+    for (let i = 0; i < 12; i++) await create(cookie, { played_on: dayFromToday(-i) });
+    await create(cookie, { played_on: "2020-01-01" });
+    await create(cookie, { played_on: dayFromToday(1) });
+    expect(await recentDates()).toEqual(Array.from({ length: 12 }, (_, i) => dayFromToday(-i)));
+  });
+
+  it("5件に満たなければ、新しい順に5件までさかのぼる。まだ来ていない日付は数えない", async () => {
+    const cookie = await setupOwner();
+    const older = ["2022-06-01", "2021-06-01", "2020-06-01", "2019-06-01", "2018-06-01"];
+    for (const played_on of [dayFromToday(1), dayFromToday(-1), ...older]) {
+      await create(cookie, { played_on });
+    }
+    expect(await recentDates()).toEqual([dayFromToday(-1), ...older.slice(0, 4)]);
+  });
+});
+
+describe("トーナメント表・予選の試合表の画像", () => {
+  it("登録・差し替え・取り外しができ、使わなくなった画像はS3から消す", async () => {
+    const { deleteFromS3 } = await s3();
+    const cookie = await setupOwner();
+    const { id } = await create(cookie);
+    const upload = async (kind: string) => {
+      const res = await app.request(`/api/match-results/${id}/images/${kind}`, {
+        method: "POST",
+        headers: { Cookie: cookie, Origin: ORIGIN },
+        body: imageForm(),
+      });
+      expect(res.status).toBe(200);
+      return ((await res.json()) as { data: Record<string, string | null> }).data;
+    };
+    const first = await upload("bracket");
+    expect(first.bracket_img_url).toContain(`match-results/${id}/bracket-`);
+    expect(first.prelim_img_url).toBeNull();
+    expect(first).not.toHaveProperty("bracket_img");
+
+    vi.mocked(deleteFromS3).mockClear();
+    const second = await upload("bracket");
+    expect(second.bracket_img_url).not.toBe(first.bracket_img_url);
+    expect(deleteFromS3).toHaveBeenCalledTimes(1);
+    await upload("prelim");
+
+    const removed = await app.request(`/api/match-results/${id}/images/bracket`, {
+      method: "DELETE",
+      headers: { Cookie: cookie, Origin: ORIGIN },
+    });
+    expect(removed.status).toBe(200);
+    const detail = await app.request(`/api/match-results/${id}`);
+    const { data } = (await detail.json()) as { data: Record<string, string | null> };
+    expect(data.bracket_img_url).toBeNull();
+    expect(data.prelim_img_url).toContain("prelim-");
+
+    vi.mocked(deleteFromS3).mockClear();
+    await app.request(`/api/match-results/${id}`, {
+      method: "DELETE",
+      headers: { Cookie: cookie, Origin: ORIGIN },
+    });
+    expect(deleteFromS3).toHaveBeenCalledTimes(1);
+  });
+
+  it("未ログインは 401、画像以外・画像なしは 400、知らない種類・無い試合結果は 404", async () => {
+    const cookie = await setupOwner();
+    const { id } = await create(cookie);
+    const send = async (path: string, body: FormData, headers: Record<string, string>) =>
+      (await app.request(`/api/match-results/${path}`, { method: "POST", headers: { Origin: ORIGIN, ...headers }, body })).status;
+    const auth = { Cookie: cookie };
+    expect(await send(`${id}/images/bracket`, imageForm(), {})).toBe(401);
+    expect(await send(`${id}/images/bracket`, imageForm("table.pdf"), auth)).toBe(400);
+    expect(await send(`${id}/images/bracket`, new FormData(), auth)).toBe(400);
+    expect(await send(`${id}/images/other`, imageForm(), auth)).toBe(404);
+    expect(await send(`${crypto.randomUUID()}/images/bracket`, imageForm(), auth)).toBe(404);
   });
 });

@@ -19,6 +19,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { Hono } from "hono";
 import { rateLimiter, RedisStore } from "../index.js";
 import { redisClient } from "../shared/index.js";
+import { AUTH_RATE_LIMITS, createAuthRateLimiter } from "../utils/authRateLimit.js";
 import { createFormRateLimiter, FORM_RATE_LIMIT_MESSAGE } from "../utils/formRateLimit.js";
 
 // 本番各ルートと同一の結線。ここを変えたら本番側も変わっていないか確認すること
@@ -230,5 +231,44 @@ describe("公開フォーム（問い合わせ・体験申し込み）のリミ�
     expect((await submit(trial, "198.51.100.5")).status).toBe(200);
     expect((await submit(inquiry, "198.51.100.5")).status).toBe(429);
     expect((await submit(trial, "198.51.100.5")).status).toBe(429);
+  });
+});
+
+describe("ログインまわりの API のリミッター", () => {
+  /** 本番の各ルートと同じ createAuthRateLimiter で組み立てる。失敗（401）を返し続ける */
+  const buildAuthApp = (name: keyof typeof AUTH_RATE_LIMITS) => {
+    const app = new Hono();
+    app.post(
+      "/",
+      createAuthRateLimiter(name, (c) => c.req.header("x-test-client") ?? "unknown"),
+      (c) => c.json({ success: false }, 401),
+    );
+    return app;
+  };
+
+  it.each([
+    ["login", 5],
+    ["register", 5],
+    ["forgotPassword", 3],
+    ["resetPassword", 5],
+    ["accountRecover", 3],
+  ] as const)("%s は1分に%d回まで。失敗した試行も数える", async (name, limit) => {
+    const app = buildAuthApp(name);
+    for (let i = 1; i <= limit; i++) {
+      expect((await post(app, "203.0.113.1")).status, `${i}回目は通るはず`).toBe(401);
+    }
+    const blocked = await post(app, "203.0.113.1");
+    expect(blocked.status).toBe(429);
+    expect(await blocked.text()).toBe(AUTH_RATE_LIMITS[name].message);
+  });
+
+  it("ログインを上限まで間違えても、パスワード再設定メールなど他の操作は止まらない", async () => {
+    const login = buildAuthApp("login");
+    for (let i = 0; i < 6; i++) await post(login, "203.0.113.2");
+    expect((await post(login, "203.0.113.2")).status).toBe(429);
+
+    for (const name of ["forgotPassword", "resetPassword", "register", "accountRecover"] as const) {
+      expect((await post(buildAuthApp(name), "203.0.113.2")).status, name).toBe(401);
+    }
   });
 });

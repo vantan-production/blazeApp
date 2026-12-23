@@ -18,7 +18,7 @@ export const adminPaths: Paths = {
       tags: [TAG],
       summary: "管理者登録（招待制）",
       description:
-        "owner が発行した招待トークン経由でのみ登録できる。ロールは招待時に指定されたもの（admin / member）が付与される。email は招待された宛先と一致する必要がある。成功時は token が HttpOnly Cookie で発行される。レートリミット: 1分に1回。",
+        "owner が発行した招待トークン経由でのみ登録できる。ロールは招待時に指定されたもの（admin / member）が付与される。email は招待された宛先と一致する必要がある。成功時は token が HttpOnly Cookie で発行される。レートリミット: 1分に5回。",
       security: [],
       requestBody: jsonBody({
         type: "object",

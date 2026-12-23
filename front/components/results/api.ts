@@ -1,17 +1,22 @@
 import { unstable_rethrow } from "next/navigation";
 import { cache } from "react";
 import { API_BASE_URL } from "@/lib/apiClient";
-import { MATCH_RESULTS_CACHE_TAG } from "@/lib/cacheTags";
+import {
+	MATCH_PHOTOS_CACHE_TAG,
+	MATCH_RESULTS_CACHE_TAG,
+} from "@/lib/cacheTags";
 import {
 	fetchPaginatedList,
 	PAGE_SIZE,
 	type Paginated,
 } from "@/lib/pagination";
+import type { TournamentLevel } from "@/lib/tournamentLevel";
 import type {
 	Achievement,
 	AchievementDetail,
 	MatchPost,
 	MatchResult,
+	MatchResultDetail,
 	MediaDetail,
 	MediaItem,
 	Photo,
@@ -21,10 +26,15 @@ import type {
 // 期限切れのURLを配らないよう再取得間隔はそれより十分短くする
 const FETCH_INIT: RequestInit = { next: { revalidate: 300 } };
 
-// 試合結果は画像が無いので署名付きURLの期限は気にしなくてよい。管理画面で変えたときに
+// 試合結果の一覧では画像の有無だけを見て、画像のURL（期限あり）は使わない。管理画面で変えたときに
 // lib/admin/revalidateMatchResults.ts がこのタグでキャッシュを捨て、すぐ最新を出す
 const MATCH_RESULTS_FETCH_INIT: RequestInit = {
 	next: { revalidate: 300, tags: [MATCH_RESULTS_CACHE_TAG] },
+};
+
+// 管理画面で試合風景を変えたときに lib/admin/revalidateMatchPhotos.ts がこのタグでキャッシュを捨てる
+const MATCH_PHOTOS_FETCH_INIT: RequestInit = {
+	next: { revalidate: 300, tags: [MATCH_PHOTOS_CACHE_TAG] },
 };
 
 /** 画像が未登録の実績に出す代替画像 */
@@ -58,6 +68,10 @@ type MatchResultResponse = {
 	id: string;
 	tournament_name: string;
 	tournament_result: string | null;
+	// back が古いあいだ（デプロイの途中など）は無いことがある
+	tournament_level?: TournamentLevel;
+	bracket_img_url?: string | null;
+	prelim_img_url?: string | null;
 	/** 試合日（YYYY-MM-DD） */
 	played_on: string;
 	opponent_name: string | null;
@@ -176,7 +190,7 @@ export async function getMatchPostsPage(
 	const result = await fetchPaginatedList<GameResponse>(
 		"/api/gameImg",
 		{ page },
-		FETCH_INIT,
+		MATCH_PHOTOS_FETCH_INIT,
 	);
 	return mapItems(result, (game) => ({
 		id: game.id,
@@ -253,6 +267,25 @@ export async function getMediaItems(): Promise<MediaItem[]> {
 	return (await getMediaPage(1)).items;
 }
 
+function toMatchResult(item: MatchResultResponse): MatchResult {
+	// 試合日は日付だけなので、タイムゾーンの変換をせずにそのまま表示する
+	const [y, m, d] = item.played_on.split("-").map(Number);
+	return {
+		id: item.id,
+		tournamentName: item.tournament_name,
+		tournamentResult: item.tournament_result ?? undefined,
+		tournamentLevel: item.tournament_level ?? "other",
+		hasTables: Boolean(item.bracket_img_url || item.prelim_img_url),
+		date: `${y}/${m}/${d}`,
+		dateTime: item.played_on,
+		opponentTeam: item.opponent_name ?? undefined,
+		sets: item.sets.map((set) => ({
+			ourScore: set.our_score,
+			opponentScore: set.opponent_score,
+		})),
+	};
+}
+
 /**
  * 試合結果の1ページ分（GET /api/match-results。試合日の新しい順・10件ずつ）
  */
@@ -264,22 +297,7 @@ export async function getMatchResultsPage(
 		{ page },
 		MATCH_RESULTS_FETCH_INIT,
 	);
-	return mapItems(result, (item) => {
-		// 試合日は日付だけなので、タイムゾーンの変換をせずにそのまま表示する
-		const [y, m, d] = item.played_on.split("-").map(Number);
-		return {
-			id: item.id,
-			tournamentName: item.tournament_name,
-			tournamentResult: item.tournament_result ?? undefined,
-			date: `${y}/${m}/${d}`,
-			dateTime: item.played_on,
-			opponentTeam: item.opponent_name ?? undefined,
-			sets: item.sets.map((set) => ({
-				ourScore: set.our_score,
-				opponentScore: set.opponent_score,
-			})),
-		};
-	});
+	return mapItems(result, toMatchResult);
 }
 
 /** 前回の試合結果（試合結果の先頭1件）。まだ1件も無ければ null */
@@ -287,3 +305,62 @@ export async function getLastMatch(): Promise<MatchResult | null> {
 	const { items } = await getMatchResultsPage(1);
 	return items[0] ?? null;
 }
+
+/** 全国大会・東海大会の実績（全国が先。それぞれ試合日の新しい順） */
+export async function getMajorResults(): Promise<MatchResult[]> {
+	const fetchPage = (page: number) =>
+		fetchPaginatedList<MatchResultResponse>(
+			"/api/match-results",
+			{ level: "major", page },
+			MATCH_RESULTS_FETCH_INIT,
+		);
+	// 一覧ページを別に持たないため、2ページ目以降もまとめて取って全件を出す
+	const first = await fetchPage(1);
+	const rest = await Promise.all(
+		Array.from(
+			{ length: Math.max(first.pagination.totalPages - 1, 0) },
+			(_, i) => fetchPage(i + 2),
+		),
+	);
+	return (
+		[first, ...rest]
+			.flatMap(({ items }) => items.map(toMatchResult))
+			// 絞り込みに対応していない古い back は全件を返すため、ここでも絞る
+			.filter((item) => item.tournamentLevel !== "other")
+	);
+}
+
+/** 過去1年の実績。件数が少ないときは、back が1年より前の結果で補って返す */
+export async function getRecentResults(): Promise<MatchResult[]> {
+	const result = await fetchPaginatedList<MatchResultResponse>(
+		"/api/match-results",
+		{ period: "recent" },
+		MATCH_RESULTS_FETCH_INIT,
+	);
+	return mapItems(result, toMatchResult).items;
+}
+
+/**
+ * IDを指定して試合結果を1件取得する（詳細ページ用）。見つからなければ undefined。
+ * 通信や back の失敗は「見つからない」と区別し、例外にしてエラー画面（app/error.tsx）を出す。
+ * 画像は署名付きURL（1時間で失効）なのでキャッシュせず毎回取得する
+ */
+export const getMatchResultById = cache(
+	async (id: string): Promise<MatchResultDetail | undefined> => {
+		if (!UUID_PATTERN.test(id)) return undefined;
+		const res = await fetch(
+			`${API_BASE_URL}/api/match-results/${encodeURIComponent(id)}`,
+			{ cache: "no-store" },
+		);
+		if (res.status === 404) return undefined;
+		if (!res.ok) {
+			throw new Error(`試合結果の取得に失敗しました（${res.status}）`);
+		}
+		const { data } = (await res.json()) as { data: MatchResultResponse };
+		return {
+			...toMatchResult(data),
+			bracketImage: data.bracket_img_url ?? undefined,
+			prelimImage: data.prelim_img_url ?? undefined,
+		};
+	},
+);

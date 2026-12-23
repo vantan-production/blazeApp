@@ -8,35 +8,54 @@ import {
 	AdminFieldError,
 	AdminTextField,
 } from "@/components/admin/AdminTextField";
-import { sendJson, toErrorMessage } from "@/lib/admin/api";
+import { sendFormData, sendJson, toErrorMessage } from "@/lib/admin/api";
 import {
 	emptyMatchResultForm,
 	emptyMatchSet,
+	MATCH_RESULT_IMAGE_KINDS,
 	MAX_MATCH_SETS,
 	type MatchResult,
 	type MatchResultFormErrors,
 	type MatchResultFormValues,
+	type MatchResultImageKind,
 	type MatchSetFormValues,
 	matchResultFormSchema,
+	matchResultImageLabel,
+	matchResultImagePath,
 	toMatchResultForm,
 	toMatchResultPayload,
 	validateMatchResultForm,
 } from "@/lib/admin/matchResults";
 import { revalidateMatchResults } from "@/lib/admin/revalidateMatchResults";
-import { adminRoutes } from "@/lib/admin/routes";
+import { adminMatchResultEditPath, adminRoutes } from "@/lib/admin/routes";
 import { apiClient } from "@/lib/apiClient";
 import { useToastStore } from "@/lib/store/useToastStore";
+import { TOURNAMENT_LEVELS, tournamentLevelLabel } from "@/lib/tournamentLevel";
+import { MatchResultImageField } from "./MatchResultImageField";
 
 type Props = {
 	/** 渡すと編集（PATCH /api/match-results/:id・削除も可）、省略すると新規登録（POST） */
 	result?: MatchResult;
 };
 
+type ImageEdit = { files: File[]; removed: boolean };
+
+const noImageEdit: ImageEdit = { files: [], removed: false };
+
+const imageHint: Record<MatchResultImageKind, string> = {
+	bracket:
+		"写真や画面の写し（スクリーンショット）を選べます。PDFは選べないので、画像にしてから選んでください。",
+	prelim:
+		"予選リーグの対戦表や結果を載せたいときだけ選びます。選手の名前が写っていないかも確認してください。",
+};
+
 /**
  * 試合結果の登録・編集フォーム（大会名・大会成績・試合日・対戦相手とセットごとの得点）。
  * 対戦相手は任意で、決勝・3位決定戦など載せたい試合があるときだけ入れる。
  * 入れたときは得点を1〜3セット分入力する（決勝の3セットマッチまで）。
- * 公開ページの「前回の試合結果」には試合日が最も新しい1件が出る
+ * 公開ページの「前回の試合結果」には試合日が最も新しい1件が出る。
+ * 全国大会・東海大会を選ぶと、公開ページで大きく表示される。
+ * 画像（トーナメント表・予選の試合表）は、本体を保存したあとに1枚ずつ送る
  */
 export function MatchResultForm({ result }: Props) {
 	const router = useRouter();
@@ -50,6 +69,22 @@ export function MatchResultForm({ result }: Props) {
 	const [submitError, setSubmitError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
 	const [deleteOpen, setDeleteOpen] = useState(false);
+	const [images, setImages] = useState<Record<MatchResultImageKind, ImageEdit>>(
+		{ bracket: noImageEdit, prelim: noImageEdit },
+	);
+	// いま公開されている画像。片方だけ保存に失敗して画面に残ったとき、保存できた方を正しく表示するために持つ
+	const [currentUrls, setCurrentUrls] = useState<
+		Record<MatchResultImageKind, string | null>
+	>({
+		bracket: result?.bracket_img_url ?? null,
+		prelim: result?.prelim_img_url ?? null,
+	});
+
+	/** 1枚の保存が済んだら、今の画像を差し替えて選び直しの状態を消す（失敗した分は残してやり直せるようにする） */
+	const finishImage = (kind: MatchResultImageKind, url: string | null) => {
+		setCurrentUrls((prev) => ({ ...prev, [kind]: url }));
+		setImages((prev) => ({ ...prev, [kind]: noImageEdit }));
+	};
 
 	// 必要な入力がそろったらボタンを有効にし、押せる状態だと見て分かるようにする
 	const canSubmit = matchResultFormSchema.safeParse(values).success;
@@ -57,7 +92,7 @@ export function MatchResultForm({ result }: Props) {
 	const hasOpponent = values.opponentName.trim() !== "";
 
 	const field =
-		(key: Exclude<keyof MatchResultFormValues, "sets">) =>
+		(key: Exclude<keyof MatchResultFormValues, "sets" | "tournamentLevel">) =>
 		(event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
 			setValues((prev) => ({ ...prev, [key]: event.target.value }));
 
@@ -92,6 +127,38 @@ export function MatchResultForm({ result }: Props) {
 		}
 	};
 
+	/** 選んだ画像を送り、外すと決めた画像を消す。送れなかった画像の理由を返す（全部送れたら空） */
+	const saveImages = async (id: string): Promise<string[]> => {
+		const failures: string[] = [];
+		for (const kind of MATCH_RESULT_IMAGE_KINDS) {
+			const { files, removed } = images[kind];
+			try {
+				if (files[0]) {
+					const formData = new FormData();
+					formData.append("image", files[0]);
+					const { data } = await sendFormData<MatchResult>(
+						matchResultImagePath(id, kind),
+						formData,
+					);
+					finishImage(kind, data[`${kind}_img_url`] ?? null);
+				} else if (removed) {
+					await apiClient(matchResultImagePath(id, kind), {
+						method: "DELETE",
+					});
+					finishImage(kind, null);
+				}
+			} catch (error) {
+				failures.push(
+					toErrorMessage(
+						error,
+						`${matchResultImageLabel[kind]}の画像を保存できませんでした。`,
+					),
+				);
+			}
+		}
+		return failures;
+	};
+
 	const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		setSubmitError(null);
@@ -103,14 +170,30 @@ export function MatchResultForm({ result }: Props) {
 		setPending(true);
 		try {
 			const payload = toMatchResultPayload(values);
-			if (isEdit) {
-				await sendJson(`/api/match-results/${result.id}`, payload, "PATCH");
-				showToast("試合結果を更新しました。");
-			} else {
-				await sendJson("/api/match-results", payload, "POST");
-				showToast("試合結果を登録しました。");
-			}
+			const { data: saved } = isEdit
+				? await sendJson<MatchResult>(
+						`/api/match-results/${result.id}`,
+						payload,
+						"PATCH",
+					)
+				: await sendJson<MatchResult>("/api/match-results", payload, "POST");
+			const imageFailures = await saveImages(saved.id);
 			await refreshPublicPage();
+			if (imageFailures.length > 0) {
+				// 文字の内容は保存済み。もう一度「登録」を押して二重に登録しないよう、新規なら編集画面へ移す
+				const message = `試合結果は保存しましたが、画像を保存できませんでした。${imageFailures.join(" ")}`;
+				if (isEdit) {
+					setSubmitError(message);
+					setPending(false);
+				} else {
+					showToast(message);
+					router.replace(adminMatchResultEditPath(saved.id));
+				}
+				return;
+			}
+			showToast(
+				isEdit ? "試合結果を更新しました。" : "試合結果を登録しました。",
+			);
 			router.push(adminRoutes.matchResults);
 		} catch (error) {
 			setSubmitError(
@@ -155,6 +238,34 @@ export function MatchResultForm({ result }: Props) {
 					onChange={field("tournamentName")}
 					error={errors.tournamentName}
 				/>
+				<fieldset className="flex w-full flex-col gap-2">
+					<legend className="mb-1 text-[12px] leading-[22px] font-medium text-brand-white">
+						大会の種類
+					</legend>
+					<div className="grid grid-cols-3 gap-2">
+						{TOURNAMENT_LEVELS.map((level) => (
+							<label
+								key={level}
+								className="flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] border border-brand-white px-1 text-center text-[13px] leading-[18px] font-bold text-brand-white has-checked:border-brand-yellow has-checked:bg-brand-yellow has-checked:text-brand-blue has-focus-visible:ring-2 has-focus-visible:ring-brand-yellow has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-brand-blue"
+							>
+								<input
+									type="radio"
+									name="tournamentLevel"
+									value={level}
+									checked={values.tournamentLevel === level}
+									onChange={() =>
+										setValues((prev) => ({ ...prev, tournamentLevel: level }))
+									}
+									className="sr-only"
+								/>
+								{tournamentLevelLabel[level]}
+							</label>
+						))}
+					</div>
+					<p className="text-[11px] leading-[18px] tracking-[0.5px] text-brand-white/80">
+						全国大会・東海大会を選ぶと、ホームページで大きく表示されます。
+					</p>
+				</fieldset>
 				<AdminTextField
 					tone="dark"
 					label="大会成績（任意）"
@@ -245,6 +356,25 @@ export function MatchResultForm({ result }: Props) {
 						)}
 					</fieldset>
 				)}
+				{MATCH_RESULT_IMAGE_KINDS.map((kind) => (
+					<MatchResultImageField
+						key={kind}
+						label={matchResultImageLabel[kind]}
+						hint={imageHint[kind]}
+						currentUrl={currentUrls[kind]}
+						files={images[kind].files}
+						removed={images[kind].removed}
+						onFilesChange={(files) =>
+							setImages((prev) => ({
+								...prev,
+								[kind]: { files, removed: false },
+							}))
+						}
+						onRemovedChange={(removed) =>
+							setImages((prev) => ({ ...prev, [kind]: { files: [], removed } }))
+						}
+					/>
+				))}
 			</div>
 			<div className="flex w-full flex-col items-center gap-2 px-5">
 				{submitError && <AdminFieldError message={submitError} tone="dark" />}

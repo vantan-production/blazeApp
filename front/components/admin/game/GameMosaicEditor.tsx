@@ -11,6 +11,7 @@ import {
 	type GameMosaic,
 	type GameMosaicRegion,
 } from "@/lib/admin/game";
+import { refreshPublicMatchPhotos } from "@/lib/admin/refreshPublicMatchPhotos";
 import { adminGameDetailPath } from "@/lib/admin/routes";
 import { ApiError, apiClient } from "@/lib/apiClient";
 import { useToastStore } from "@/lib/store/useToastStore";
@@ -151,6 +152,7 @@ export function GameMosaicEditor({ gameId, imageId }: Props) {
 				});
 				showToast("モザイクを解除しました。");
 			}
+			await refreshPublicMatchPhotos();
 			router.push(detailHref);
 		} catch (err) {
 			setSubmitError(toErrorMessage(err, "モザイクの保存に失敗しました。"));
@@ -165,6 +167,7 @@ export function GameMosaicEditor({ gameId, imageId }: Props) {
 				method: "DELETE",
 			});
 			showToast("モザイクを解除しました。");
+			await refreshPublicMatchPhotos();
 			router.push(detailHref);
 		} catch (err) {
 			setSubmitError(toErrorMessage(err, "モザイクの解除に失敗しました。"));
